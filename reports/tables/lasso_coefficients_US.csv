@@ -1,0 +1,27 @@
+,family,mean_coef,share_years_selected (%)
+us_5y5y,inflation,-0.8624011334525744,38.46153846153847
+y2_minus_policy,policy,-0.8259112350815327,69.23076923076923
+slope_chg_1m,curve,0.36367638937688196,23.076923076923077
+unemployment_chg_3m,activity,0.23409957817367463,38.46153846153847
+policy_chg_3m,policy,0.056555450723695284,23.076923076923077
+ip_yoy,activity,-0.02977980939108641,15.384615384615385
+infl_headline,inflation,-0.019233420348500632,15.384615384615385
+brent_chg_1m,other,0.011010982336612535,7.6923076923076925
+level_10y,curve,0.0,0.0
+slope,curve,0.0,0.0
+vol_10y_3m,curve,0.0,0.0
+curvature,curve,0.0,0.0
+slope_chg_3m,curve,0.0,0.0
+vol_2y_3m,curve,0.0,0.0
+breakeven_chg_1m,inflation,0.0,0.0
+us_breakeven_10y,inflation,0.0,0.0
+unemployment,activity,0.0,0.0
+infl_core,inflation,0.0,0.0
+vix_log,risk,0.0,0.0
+vix_chg_1m,risk,0.0,0.0
+us_nfci,risk,0.0,0.0
+us_baa_spread,risk,0.0,0.0
+euro_sov_spread,risk,0.0,0.0
+eurusd_chg_1m,other,0.0,0.0
+other_zone_slope,other,0.0,0.0
+other_zone_slope_chg_1m,other,0.0,0.0
