@@ -1,0 +1,12 @@
+# Core data handling
+pandas
+numpy
+pyarrow
+# API calls and secrets
+requests
+python-dotenv
+# Charts
+matplotlib
+# Machine learning (course sessions 3-5)
+scikit-learn
+xgboost

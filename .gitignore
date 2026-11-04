@@ -1,0 +1,16 @@
+# Local environment and IDE files
+.venv/
+.idea/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Secrets: never publish the API key
+.env
+
+# Data: re-downloaded and rebuilt by the pipeline (src/build_data.py)
+data/raw/
+data/processed/
+
+# Personal revision notes (not part of the project deliverable)
+Claude outputs/
