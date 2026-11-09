@@ -5,7 +5,8 @@ Goal: one row per business day, one column per series, where each cell contains
 the LAST VALUE THAT WAS KNOWN ON THAT DAY — never a value published later.
 
 How it works, for each series:
-1. apply its transform (e.g. 12-month % change for CPI), on the reference dates;
+1. apply its transform (e.g. 12-month % change), on the reference dates — except for
+   first-release series, already transformed inside one published version at download;
 2. look at the date each value became available (publication date);
 3. on every business day, keep the most recent value already available ("as-of" merge).
 
@@ -57,13 +58,17 @@ def build_panel() -> pd.DataFrame:
             print(f"  skipped {series.name:<17} (not downloaded)")
             continue
         raw = pd.read_csv(path, parse_dates=["date", "available"])
-        if series.name in ("EUR_10Y", "US_10Y"):
+        if series.name in ("EUR_PAR_10Y", "US_10Y"):
             last_curve_obs.append(raw["date"].max())
-        columns[series.name] = as_of(calendar, apply_transform(raw, series.transform))
+        # first-release series arrive already transformed (inside one published version)
+        if series.availability != "first_release":
+            raw = apply_transform(raw, series.transform)
+        columns[series.name] = as_of(calendar, raw)
     panel = pd.DataFrame(columns, index=calendar)
-    # Stop at the last day with a new yield-curve observation (e.g. not today before the close).
+    # Stop at the last day on which BOTH curves have a new observation, so that the last
+    # rows never carry a stale curve for one of the two zones.
     if last_curve_obs:
-        panel = panel.loc[:max(last_curve_obs)]
+        panel = panel.loc[:min(last_curve_obs)]
     return panel
 
 

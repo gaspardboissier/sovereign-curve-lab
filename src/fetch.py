@@ -3,7 +3,7 @@ Step 1 of the pipeline: download every series of the catalogue.
 
 For each series, the candidate identifiers are tried in order until one works.
 Each series is saved in its own file, data/raw/<NAME>.csv, with three columns:
-    date, value, available   (see src/sources.py)
+    date, value, available, real_time   (see src/sources.py)
 A summary of the download is saved in data/raw/_download_report.csv.
 
 How to run (project root, PyCharm terminal):
@@ -29,11 +29,15 @@ def download_one(series) -> tuple[pd.DataFrame, str]:
             elif series.source == "eurostat":
                 df = fetch_eurostat(identifier, start)
             elif series.availability == "first_release":
-                df = fetch_fred_first_release(identifier, start)
+                df = fetch_fred_first_release(identifier, start, series.transform)
             else:
-                df = fetch_fred(identifier, start)
+                df = fetch_fred(identifier, start, series.units)
             if df.empty:
                 raise RuntimeError("no observations")
+            if "real_time" not in df.columns:
+                # Market prices are never revised; monthly macro from ECB / Eurostat is the
+                # latest (possibly revised) version of the data.
+                df["real_time"] = series.freq == "D"
             return add_availability(df, series.availability), identifier
         except Exception as exc:
             errors.append(f"{identifier.split('/')[-1]}: {exc}")
@@ -55,7 +59,7 @@ def main() -> None:
                   f"{df['date'].min():%Y-%m-%d} -> {df['date'].max():%Y-%m-%d}")
             report.append({"name": series.name, "status": status, "id_used": used, "n_obs": len(df),
                            "first": df["date"].min().date(), "last": df["date"].max().date(),
-                           "error": ""})
+                           "share_real_time": round(df["real_time"].mean(), 3), "error": ""})
         except Exception as exc:
             print(f"  FAILED  {series.name:<17} {exc}")
             report.append({"name": series.name, "status": "FAILED", "id_used": "", "n_obs": 0,

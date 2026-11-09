@@ -1,10 +1,12 @@
 """
 Low-level download functions, one per data source.
 
-Every function returns the same thing: a DataFrame with three columns
+Every function returns the same thing: a DataFrame with the columns
     date       the period the value refers to (e.g. 2026-09-01 for September CPI)
     value      the number
     available  the date from which the value was known (point-in-time)
+    real_time  True if the value is the one actually published at that date,
+               False if it is a later (revised) version (added in fetch.py when missing)
 """
 
 import io
@@ -87,10 +89,15 @@ def fetch_eurostat(query: str, start: str) -> pd.DataFrame:
 
 
 # --- FRED ------------------------------------------------------------------------
-def fetch_fred(series_id: str, start: str) -> pd.DataFrame:
-    """Download the latest version of one FRED series."""
+def fetch_fred(series_id: str, start: str, units: str | None = None) -> pd.DataFrame:
+    """
+    Download the latest version of one FRED series.
+    'units' lets FRED compute a transformation itself, e.g. "pc1" = % change from a year ago.
+    """
     params = {"series_id": series_id, "api_key": FRED_API_KEY, "file_type": "json",
               "observation_start": start}
+    if units:
+        params["units"] = units
     obs = pd.DataFrame(http_get(FRED_BASE_URL, params).json()["observations"])
     out = pd.DataFrame({
         "date": pd.to_datetime(obs["date"]),
@@ -99,36 +106,89 @@ def fetch_fred(series_id: str, start: str) -> pd.DataFrame:
     return out.dropna().sort_values("date").reset_index(drop=True)
 
 
-def fetch_fred_first_release(series_id: str, start: str) -> pd.DataFrame:
+def fetch_fred_vintages(series_id: str, start: str) -> pd.DataFrame:
     """
-    Download each observation AS FIRST PUBLISHED, with its publication date (ALFRED vintages).
-
-    output_type=4 asks FRED for "initial release only": for every month we get the
-    value that was published the first time, and 'realtime_start' is that publication
-    date. This is exactly what a market participant knew at the time.
+    Download EVERY published version (vintage) of a FRED series from the ALFRED archive.
+    Each row: reference date, value, and the period [rs, re] during which that value was
+    the published one. A value revised three times appears in three rows.
     """
+    page = 100000                       # FRED's maximum rows per request
     params = {"series_id": series_id, "api_key": FRED_API_KEY, "file_type": "json",
-              "observation_start": start, "output_type": 4,
+              "observation_start": start, "output_type": 1, "limit": page,
               "realtime_start": "1776-07-04", "realtime_end": "9999-12-31"}
-    obs = pd.DataFrame(http_get(FRED_BASE_URL, params).json()["observations"])
+    # Series revised in full every week (e.g. NFCI) exceed one page: read every page,
+    # otherwise the archive would be silently cut.
+    chunks, offset = [], 0
+    while True:
+        payload = http_get(FRED_BASE_URL, {**params, "offset": offset}).json()
+        chunks.append(pd.DataFrame(payload["observations"]))
+        offset += page
+        if offset >= int(payload.get("count", 0)):
+            break
+    obs = pd.concat(chunks, ignore_index=True)
+    if len(obs) != int(payload.get("count", len(obs))):
+        raise RuntimeError(f"incomplete archive ({len(obs)} of {payload['count']} rows)")
     if "realtime_start" not in obs.columns:
-        raise RuntimeError("no release dates returned")
-    first = pd.DataFrame({
+        raise RuntimeError("no vintages returned")
+    out = pd.DataFrame({
         "date": pd.to_datetime(obs["date"]),
         "value": pd.to_numeric(obs["value"], errors="coerce"),
-        "available": pd.to_datetime(obs["realtime_start"]),
-    }).dropna()
+        "rs": pd.to_datetime(obs["realtime_start"]),
+        # "9999-12-31" = still valid today; pandas cannot store year 9999, so cap it
+        "re": pd.to_datetime(obs["realtime_end"].replace("9999-12-31", "2262-04-11")),
+    })
+    return out.dropna(subset=["value"]).reset_index(drop=True)
 
-    # ALFRED archives sometimes start after our sample begins (e.g. NFCI: 2011).
-    # Older observations are taken from the latest vintage, dated with the
-    # typical publication delay observed in the archived period (rounded up).
-    latest = fetch_fred(series_id, start)
-    older = latest[latest["date"] < first["date"].min()].copy()
-    if not older.empty:
-        typical_lag = (first["available"] - first["date"]).dt.days.median()
-        older["available"] = older["date"] + pd.Timedelta(days=int(-(-typical_lag // 1)))
-        first = pd.concat([older, first])
-    return first.sort_values("date").reset_index(drop=True)
+
+ARCHIVE_GAP_DAYS = 120   # a "first publication" more than 4 months after the period = archive gap
+
+
+def fetch_fred_first_release(series_id: str, start: str, transform: str | None = None) -> pd.DataFrame:
+    """
+    Each observation AS FIRST PUBLISHED, with its publication date (point-in-time).
+
+    For every reference period d:
+    1. find the date v when d was published for the first time;
+    2. take the version of the series that was in force on day v;
+    3. compute the value (and, if asked, its 12-month or 1-month change) INSIDE that version.
+
+    Step 3 matters: comparing the first release of month d with the first release of
+    month d-12 would mix two versions of the series, which is wrong when the series has
+    been re-based in between (e.g. industrial production: index 2002=100, then 2007=100...).
+
+    ALFRED archives sometimes start after our sample (e.g. NFCI: 2011). For periods
+    published before the archive starts, the latest version is used and dated with the
+    typical publication delay; those rows are flagged real_time=False.
+    """
+    vint = fetch_fred_vintages(series_id, start)
+    months = {"yoy": 12, "diff": 1, None: 0}[transform]
+    first_pub = vint.groupby("date")["rs"].min()
+    lag_days = (first_pub - first_pub.index.to_series()).dt.days
+    in_archive = lag_days <= ARCHIVE_GAP_DAYS
+    if not in_archive.any():
+        raise RuntimeError("no first releases inside the archive")
+    typical_lag = int(-(-lag_days[in_archive].median() // 1))      # rounded up
+    latest = vint[vint["re"] == vint["re"].max()].set_index("date")["value"]
+
+    rows = []
+    for d, v in first_pub.items():
+        if in_archive[d]:
+            version = vint[(vint["rs"] <= v) & (vint["re"] >= v)].set_index("date")["value"]
+            available, real_time = v, True
+        else:
+            version = latest
+            available, real_time = d + pd.Timedelta(days=typical_lag), False
+        if d not in version.index:
+            continue
+        value = version[d]
+        if months:
+            base = d - pd.DateOffset(months=months)
+            if base not in version.index:
+                continue
+            value = 100 * (value / version[base] - 1) if transform == "yoy" else value - version[base]
+        rows.append({"date": d, "value": value, "available": available, "real_time": real_time})
+    out = pd.DataFrame(rows)
+    return out[out["date"] >= pd.Timestamp(start)].sort_values("date").reset_index(drop=True)
 
 
 # --- Point-in-time rule ------------------------------------------------------------
@@ -139,6 +199,9 @@ def add_availability(df: pd.DataFrame, rule: str) -> pd.DataFrame:
         return df                                   # already filled by ALFRED
     if rule == "same_day":
         df["available"] = df["date"]
+    elif rule == "next_bday":
+        # published the next business day (e.g. effective fed funds rate, NY Fed, 9am)
+        df["available"] = df["date"] + pd.offsets.BDay(1)
     elif rule.startswith("month_end+"):
         k = int(rule.split("+")[1])
         # end of the reference month, then k more month-ends (e.g. Sept data -> 31 Oct for k=1)
