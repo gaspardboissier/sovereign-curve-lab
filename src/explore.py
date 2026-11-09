@@ -20,12 +20,15 @@ import numpy as np
 import pandas as pd
 
 from src.config import DATA_PROCESSED, PROJECT_ROOT
+from src.features import HORIZON
 
 FIGURES = PROJECT_ROOT / "reports" / "figures"
 FIGURES.mkdir(parents=True, exist_ok=True)
 
-HORIZON = 20                 # target horizon in business days (~1 month)
-DEV_END = "2022-12-31"       # end of the development sample (hold-out starts in 2023)
+DEV_END = pd.Timestamp("2022-12-31")      # end of the development sample (hold-out starts in 2023)
+# Last Friday whose 20-day target window still ends in 2022: anything later would show
+# 2023 slope moves, i.e. hold-out information (audit F11).
+LAST_DEV_FRIDAY = DEV_END - pd.Timedelta(days=29)
 
 EUR_COLOR, US_COLOR, INK, GREY = "#1F5FBF", "#D1495B", "#0F2147", "#8A94A6"
 plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
@@ -76,7 +79,8 @@ def plot_history(slopes: pd.DataFrame) -> None:
 def weekly_target(slopes: pd.DataFrame) -> pd.DataFrame:
     """Future 20-day change of the slope, sampled every Friday."""
     future_change = slopes.shift(-HORIZON) - slopes
-    return future_change[future_change.index.dayofweek == 4].dropna()
+    weekly = future_change[future_change.index.dayofweek == 4].dropna()
+    return weekly.loc[:LAST_DEV_FRIDAY]          # development sample only
 
 
 def plot_target(target: pd.DataFrame) -> pd.DataFrame:
@@ -130,21 +134,23 @@ def candidate_factors(panel: pd.DataFrame, slopes: pd.DataFrame, zone: str) -> p
 
 def plot_correlations(panel: pd.DataFrame, slopes: pd.DataFrame, target: pd.DataFrame) -> pd.DataFrame:
     """Correlation between each factor (known on Friday t) and the slope change from t to t+20."""
-    results = {}
+    results, sizes = {}, []
     for zone in ("EUR", "US"):
         f = candidate_factors(panel, slopes, zone)
         f.columns = [f"{family} · {name}" for family, name in f.columns]
         # The "other zone slope" factor gets the same label in both zones, for the chart.
         f.columns = [c.replace("EUR slope level", "Other-zone slope level")
                       .replace("US slope level", "Other-zone slope level") for c in f.columns]
-        data = f.join(target[zone].rename("target"), how="inner").loc[:DEV_END].dropna()
+        data = f.join(target[zone].rename("target"), how="inner").dropna()
         results[zone] = data.drop(columns="target").corrwith(data["target"])
+        sizes.append(len(data))
     corr = pd.DataFrame(results)
 
     # Overlapping 20-day targets: weekly observations are not independent. The number of
     # non-overlapping months is a fair count of independent observations; a correlation
     # inside +/- 2/sqrt(n) cannot be distinguished from zero at the usual 5% level.
-    n_independent = len(data) * 5 // HORIZON
+    # (Smaller of the two zones' samples: the band is conservative for both.)
+    n_independent = min(sizes) * 5 // HORIZON
     noise_band = 2 / np.sqrt(n_independent)
 
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -175,7 +181,8 @@ def main() -> None:
     stats = plot_target(target)
     corr = plot_correlations(panel, slopes, target)
 
-    print("Target statistics (20-day change in 2s10s, weekly, full sample):")
+    print(f"Target statistics (20-day change in 2s10s, weekly, development sample "
+          f"up to {LAST_DEV_FRIDAY:%Y-%m-%d}; hold-out excluded):")
     print(stats.round(3).to_string())
     print("\nCorrelation of each factor with the future 20-day slope change (2004-2022):")
     print(corr.round(3).to_string())

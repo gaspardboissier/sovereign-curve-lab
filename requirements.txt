@@ -1,12 +1,16 @@
+# Tested with Python 3.10-3.14. Version ranges: recent enough for the code, below the next
+# major release (which could change behaviour without warning).
 # Core data handling
-pandas
-numpy
-pyarrow
+pandas>=2.2,<4
+numpy>=1.26,<3
+pyarrow>=15
 # API calls and secrets
-requests
-python-dotenv
+requests>=2.31,<3
+python-dotenv>=1.0,<2
 # Charts
-matplotlib
+matplotlib>=3.8,<4
 # Machine learning (course sessions 3-5)
-scikit-learn
-xgboost
+scikit-learn>=1.5,<2
+xgboost>=2.0,<4
+# Tests
+pytest>=8,<10

@@ -10,8 +10,11 @@ Academic project — *Machine Learning for Finance* (G. Coqueret), MSc in Financ
 
 - **Target:** change in the 10Y–2Y yield spread over the next 20 business days, euro area (ECB AAA curve, par yields) and United States (Treasury constant-maturity yields).
 - **Factors:** curve (level, slope, curvature, momentum, volatility), monetary policy (2Y yield vs policy rate), inflation (realised and market-implied), activity, risk and financial conditions, oil, EURUSD.
-- **Point-in-time data:** each value is dated when it became public (U.S. macro data as first released, via ALFRED), so models never use information unavailable at the time.
+- **Point-in-time data:** each value is dated when it became public, and U.S. macro data are taken *as first released* (ALFRED vintages; 12-month changes computed inside one published version). Two limits, stated openly: euro-area macro series (HICP, unemployment, industrial production) are the latest revised version, dated with a conservative publication lag; the Chicago Fed NFCI is real-time only from 2011 (latest version before). A robustness check restricted to 2012-2022 is reported.
+- **Timing convention:** the EUR curve is taken at the European close; for the EUR model, U.S. market data (which close later in New York) are those of the previous business day.
+- **Data contract:** after every update, automated checks (plausible bounds, staleness, publication lags, and cross-checks of the same quantity from two sources) must pass; otherwise the pipeline stops and nothing downstream is updated. Status: `data/processed/data_status.json`.
 - **Models:** naive benchmarks, OLS, ridge/LASSO, random forest, boosted trees — one model per zone, evaluated with an expanding-window walk-forward with purging; 2023–2026 kept as a final hold-out.
+- **Evaluation:** out-of-sample R² against the no-change forecast, Diebold-Mariano and Pesaran-Timmermann-type tests with Newey-West errors, hit ratios against the base rate, and a placebo (time-shifted targets, 50 draws).
 - **Explainability:** LASSO coefficients, permutation importance by factor family, SHAP.
 
 ## Project structure
@@ -19,14 +22,17 @@ Academic project — *Machine Learning for Finance* (G. Coqueret), MSc in Financ
 ```
 src/
   config.py       central settings (paths, API key from .env, sample start)
-  catalogue.py    the 37 data series: source, family, frequency, point-in-time rule
+  catalogue.py    the 41 data series (37 + 4 control series): source, family, point-in-time rule, bounds
   sources.py      download functions (ECB Data Portal, FRED/ALFRED, Eurostat)
   fetch.py        step 1 - download every series        -> data/raw/
   panel.py        step 2 - point-in-time daily panel      -> data/processed/panel_daily.csv
-  checks.py       step 3 - automated data-quality report  -> data/processed/data_quality_report.csv
-  build_data.py   runs steps 1-3
+  checks.py       step 3 - data contract (blocking checks) -> data/processed/data_status.json
+  features.py     step 4 - features and target, per zone  -> data/processed/features_<zone>.csv
+  build_data.py   runs steps 1-4 (stops after step 3 if a critical check fails)
   explore.py      exploratory charts                      -> reports/figures/
-reports/figures/  charts
+  models.py       walk-forward evaluation of the models   -> reports/tables/, reports/figures/
+tests/            automated tests (point-in-time merge, no look-ahead, purging, statistics)
+reports/          charts and result tables
 app/              website (to come)
 ```
 
@@ -35,8 +41,10 @@ app/              website (to come)
 ```bash
 python -m pip install -r requirements.txt
 cp .env.example .env              # then add a free FRED API key
-python -m src.build_data          # download data, build the panel, run quality checks
+python -m src.build_data          # download data, build the panel, run the data contract, build features
 python -m src.explore             # exploratory charts
+python -m src.models              # walk-forward evaluation (about 10 min with the placebo)
+python -m pytest                  # automated tests
 ```
 
 ## Data sources

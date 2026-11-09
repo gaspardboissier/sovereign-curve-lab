@@ -5,6 +5,12 @@ Every row is a Friday t. All features only use information available on day t
 (the panel is already point-in-time). The target is the change in the 2s10s slope
 between t and t + 20 business days (about one month), in basis points.
 
+Timing convention (audit F3): the EUR target starts from the ECB curve at the European
+close (~17:30 CET). U.S. market data close in New York about 5 hours later, so for the EUR
+model they are taken from the PREVIOUS business day: no post-European-close news enters.
+(The ECB publishes its day-t curve around noon on t+1; we assume, as a trading desk would,
+that the curve is observable in the market at the close of day t.)
+
 Scaling (standardisation) is NOT done here: it is done inside each model,
 using the training period only, to avoid leaking information from the test period.
 
@@ -46,8 +52,17 @@ def slopes(panel: pd.DataFrame) -> pd.DataFrame:
     })
 
 
+# Series that close in New York, after the European close (see timing convention above).
+US_CLOSE = ["US_2Y", "US_5Y", "US_10Y", "VIX", "US_BE10", "US_5Y5Y", "US_BAA_SPREAD", "BRENT"]
+
+
 def build_zone(panel: pd.DataFrame, zone: str) -> pd.DataFrame:
-    s = slopes(panel)
+    s_own = slopes(panel)                               # the zone's own slope: never lagged
+    if zone == "EUR":
+        panel = panel.copy()
+        panel[US_CLOSE] = panel[US_CLOSE].shift(1)      # previous business day
+    s = slopes(panel)                                   # U.S. slope lagged for the EUR model
+    s[zone] = s_own[zone]
     other = "US" if zone == "EUR" else "EUR"
     if zone == "EUR":
         y2, y5, y10 = panel["EUR_PAR_2Y"], panel["EUR_PAR_5Y"], panel["EUR_PAR_10Y"]
