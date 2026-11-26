@@ -585,7 +585,7 @@ def main() -> None:
     env = Environment(loader=FileSystemLoader(SOURCE / "templates"), autoescape=True)
     common = {"nav": NAV, "hold_out_mode": m["hold_out_mode"], "as_of_long": long_date(m["as_of"]),
               "built_at": datetime.now(timezone.utc).strftime("%-d %B %Y, %H:%M UTC"),
-              "version": datetime.now(timezone.utc).strftime("%Y%m%d%H%M")}
+              "version": datetime.now(timezone.utc).strftime("%Y%m%d%H%M"), "year": datetime.now(timezone.utc).year}
 
     def render(template: str, title: str, charts: dict, body_class: str = "", **ctx) -> None:
         page = env.get_template(template).render(page=template, title=title, charts_json=json.dumps(charts),
