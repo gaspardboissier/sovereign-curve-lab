@@ -1,0 +1,184 @@
+"""
+Sovereign Curve Lab — website (Streamlit).
+
+Reads only the small files in site_data/, written every business day by src/publish.py
+(GitHub Actions, .github/workflows/daily.yml). No model is trained when a page loads.
+
+Run locally (project root):
+    .venv/bin/streamlit run app/streamlit_app.py
+"""
+
+import json
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site_data"
+NAVY, BLUE, RED, MUTED = "#0F2147", "#1F5FBF", "#C8434F", "#5A6478"
+
+st.set_page_config(page_title="Sovereign Curve Lab", page_icon="📈", layout="wide")
+
+
+def load_json(name: str) -> dict | None:
+    path = SITE / name
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def load_csv(name: str, **kw) -> pd.DataFrame | None:
+    path = SITE / name
+    return pd.read_csv(path, **kw) if path.exists() else None
+
+
+FAMILY_COLORS = {"policy": NAVY, "inflation": "#E0A526", "risk": RED, "global": "#1FA2C9"}
+
+
+def hold_out_banner(today: dict) -> None:
+    if today.get("hold_out_mode"):
+        st.warning(f"Development mode: data shown up to {today['as_of_data']}. Live data are switched on "
+                   "after the single final test on 2023–2026.")
+
+
+def page_today() -> None:
+    st.title("Today")
+    today = load_json("today.json")
+    if today is None:
+        st.info("No forecast published yet.")
+        return
+    hold_out_banner(today)
+    cols = st.columns(2)
+    for col, zone in zip(cols, ("EUR", "US")):
+        z = today["zones"][zone]
+        d, r = z["direction"], z["risk"]
+        with col:
+            st.subheader("Euro area (ECB AAA, par)" if zone == "EUR" else "United States (Treasuries)")
+            st.metric("2s10s slope", f"{z['slope_bp']:+.1f} bp")
+            st.metric("Expected volatility, next month", f"{r['one_month_sd_bp']:.1f} bp",
+                      help="Standard deviation of the one-month slope change implied by the risk model.")
+            st.caption(f"Higher than {r['percentile_vs_history']}% of past months.")
+            st.metric("One-month direction forecast", f"{d['forecast_bp']:+.1f} bp")
+            st.caption(f"{d['note']} Typical one-month move: ±{d['historical_sd_bp']:.0f} bp.")
+    slopes = load_csv("slopes_weekly.csv", index_col=0, parse_dates=True)
+    if slopes is not None:
+        st.subheader("2s10s since 2004 (bp)")
+        st.line_chart(slopes, color=[BLUE, RED])
+
+
+def page_why() -> None:
+    st.title("Why did the curve move?")
+    st.markdown("Each week's change in the 2s10s is split into the contributions of drivers observed over the "
+                "same week (rolling 3-year regression estimated on past weeks only). This explains moves after "
+                "the fact; it is not a forecast.")
+    att = load_csv("attribution_recent.csv", parse_dates=["week"])
+    if att is None:
+        st.info("No attribution published yet.")
+        return
+    zone = st.radio("Zone", ["EUR", "US"], horizontal=True)
+    a = att[att.zone == zone].set_index("week")
+    fam = {f: a[f"family_{f}"] for f in FAMILY_COLORS}
+    chart = pd.DataFrame(fam)
+    chart["unexplained"] = a["actual"] - a["fitted"] + a["intercept"]
+    st.bar_chart(chart, color=list(FAMILY_COLORS.values()) + ["#C9CED8"])
+    last = a.iloc[-1]
+    st.markdown(f"**Last week ({a.index[-1]:%d %b %Y}):** the slope moved **{last['actual']:+.1f} bp**; "
+                + ", ".join(f"{f} {last[f'family_{f}']:+.1f}" for f in FAMILY_COLORS) + " bp.")
+
+
+def page_track_record() -> None:
+    st.title("Track record")
+    st.markdown("Out-of-sample backtest, 2010–2022: every forecast was made with data available at the time, "
+                "by a model trained only on earlier years. The benchmark is \"no change\".")
+    tr = load_csv("track_record.csv", parse_dates=["date"])
+    if tr is None:
+        st.info("No track record published yet.")
+        return
+    zone = st.radio("Zone", ["EUR", "US"], horizontal=True, key="tr_zone")
+    t = tr[tr.zone == zone].set_index("date")
+    gain = (t["actual"] ** 2 - (t["actual"] - t["ridge"]) ** 2).cumsum() / 1000
+    st.line_chart(gain.rename("cumulative gain vs no change (thousand bp²)"), color=[NAVY])
+    r2 = 100 * (1 - ((t["actual"] - t["ridge"]) ** 2).sum() / (t["actual"] ** 2).sum())
+    st.caption(f"Out-of-sample R² vs no change: {r2:+.1f}% — a rising line means the model beats \"no change\".")
+
+
+# ---------------------------------------------------------------------------------------
+def page_methodology() -> None:
+    st.title("Methodology")
+    st.markdown("""
+**Question.** Can machine learning forecast the one-month change in the 2s10s slope (10-year minus
+2-year government yield) of the euro area and U.S. curves — and explain what drives it?
+One model per zone. Euro area: ECB AAA government curve, par yields (same convention as U.S.
+constant-maturity Treasury yields).
+
+**Data.** 37 series from the ECB Data Portal, FRED / ALFRED (St. Louis Fed) and Eurostat, since
+September 2004, downloaded every business day by API.
+
+**Point-in-time.** Every value is dated the day it became public. U.S. macro data are taken as
+first released (ALFRED vintages), with 12-month changes computed inside one published version.
+Limits stated openly: euro-area macro data are the latest revised version, dated with a
+conservative publication lag; the NFCI is real-time from 2011 only. For the euro model, U.S.
+market data (which close later in New York) are those of the previous business day.
+
+**Evaluation.** Expanding walk-forward: train on the past, forecast the next calendar year,
+2010 to 2022; yearly refits; a 29-day purge because one-month targets overlap; hyper-parameters
+chosen by time-ordered cross-validation inside the training data. 2023–2026 is a hold-out used
+once, at the end.
+
+**Benchmarks and tests.** "No change" (the R² benchmark) and "always flattening" (the base rate
+for directions); Diebold-Mariano and Pesaran-Timmermann-type tests with Newey-West errors;
+a placebo that re-runs everything on time-shifted targets (50 draws).
+
+**Pre-registration.** Every model variant, benchmark and success criterion of the second phase
+was written down before it was run, and every variant is reported, whether it works or not.
+
+**Safeguards.** A data contract runs after every download (plausible bounds, staleness,
+cross-checks of the same quantity from two sources); a critical failure stops the update and the
+site keeps the last valid data. Automated tests check the absence of look-ahead, the purge and
+the hold-out on every code change. The pipeline was audited independently.
+
+**Use of AI.** The code was written with Claude (Anthropic) under the author's direction; design
+choices, evaluation rules and interpretation are the author's; an independent AI review audited
+the pipeline. The full prompt log is part of the project report.
+""")
+
+
+def page_data_status() -> None:
+    st.title("Data status")
+    status = load_json("status.json")
+    if status is None:
+        st.info("No data status published yet.")
+        return
+    ok = status.get("status") == "OK"
+    (st.success if ok else st.error)(
+        f"Data contract: **{status.get('status')}** — checked {status.get('checked_at', '?')}")
+    if status.get("critical"):
+        st.markdown("**Critical problems** (the update was stopped; the site shows the last valid data):")
+        for m in status["critical"]:
+            st.markdown(f"- {m}")
+    st.subheader("Cross-source checks")
+    for n in status.get("cross_checks", []):
+        st.markdown(f"- {n}")
+    if status.get("warnings"):
+        st.subheader("Warnings")
+        for m in status["warnings"]:
+            st.markdown(f"- {m}")
+    last = status.get("last_observation", {})
+    if last:
+        st.subheader("Last observation per series")
+        st.dataframe(pd.DataFrame(sorted(last.items()), columns=["series", "last observation"]),
+                     hide_index=True, use_container_width=True)
+    if status.get("series_not_real_time"):
+        st.caption("Model inputs not fully point-in-time (latest revised data): "
+                   + ", ".join(status["series_not_real_time"]))
+
+
+PAGES = {"Today": page_today, "Why": page_why, "Track record": page_track_record,
+         "Methodology": page_methodology, "Data status": page_data_status}
+
+with st.sidebar:
+    st.markdown(f"<h2 style='color:{NAVY};margin-bottom:0'>Sovereign Curve Lab</h2>", unsafe_allow_html=True)
+    st.caption("Euro area vs U.S. 2s10s — forecasts, risk and drivers")
+    choice = st.radio("Page", list(PAGES), label_visibility="collapsed")
+    st.caption("Gaspard Boissier · MSc in Finance, emlyon business school · ML for Finance (Prof. G. Coqueret)")
+
+PAGES[choice]()

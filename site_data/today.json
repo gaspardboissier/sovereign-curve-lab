@@ -1,0 +1,38 @@
+{
+  "as_of_data": "2022-12-30",
+  "hold_out_mode": true,
+  "zones": {
+    "EUR": {
+      "slope_bp": -1.5,
+      "direction": {
+        "as_of": "2022-12-30",
+        "forecast_bp": -1.4,
+        "historical_sd_bp": 14.1,
+        "note": "No reliable directional signal out of sample (2010-2022): treat as indicative."
+      },
+      "risk": {
+        "as_of": "2022-12-30",
+        "model": "har",
+        "expected_daily_vol_bp": 3.22,
+        "percentile_vs_history": 79,
+        "one_month_sd_bp": 14.4
+      }
+    },
+    "US": {
+      "slope_bp": -53.0,
+      "direction": {
+        "as_of": "2022-12-30",
+        "forecast_bp": -1.5,
+        "historical_sd_bp": 16.4,
+        "note": "No reliable directional signal out of sample (2010-2022): treat as indicative."
+      },
+      "risk": {
+        "as_of": "2022-12-30",
+        "model": "har",
+        "expected_daily_vol_bp": 4.66,
+        "percentile_vs_history": 83,
+        "one_month_sd_bp": 20.8
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+zone,target,model,score vs HAR (%),score vs random walk (%),QLIKE,DM t vs HAR,"corr(forecast, actual)",score vs past-vol logistic (%),score vs base rate (%),Brier,AUC,DM t vs past-vol logistic,share of big moves (%)
+EUR,R-vol (log RV),random_walk,-30.09,0.0,0.315,-4.071,0.569,,,,,,
+EUR,R-vol (log RV),har,0.0,23.13,0.255,,0.584,,,,,,
+EUR,R-vol (log RV),ridge,-13.224,12.965,0.289,-1.685,0.507,,,,,,
+EUR,R-vol (log RV),random_forest,-25.508,3.523,0.32,-2.56,0.418,,,,,,
+EUR,R-vol (log RV),xgboost,-48.933,-14.484,0.324,-3.16,0.343,,,,,,
+EUR,R-big (>15 bp),base_rate,,,,,,-7.928,0.0,0.156,0.508,-2.516,18.963
+EUR,R-big (>15 bp),past_vol,,,,,,0.0,7.345,0.144,0.678,,18.963
+EUR,R-big (>15 bp),logit_l2,,,,,,-6.179,1.62,0.153,0.624,-1.94,18.963
+EUR,R-big (>15 bp),random_forest,,,,,,-8.002,-0.069,0.156,0.609,-2.513,18.963
+EUR,R-big (>15 bp),xgboost,,,,,,-25.388,-16.178,0.181,0.522,-4.625,18.963
+US,R-vol (log RV),random_walk,-22.561,0.0,0.212,-3.118,0.675,,,,,,
+US,R-vol (log RV),har,0.0,18.408,0.177,,0.691,,,,,,
+US,R-vol (log RV),ridge,-32.605,-8.195,0.187,-2.659,0.614,,,,,,
+US,R-vol (log RV),random_forest,-19.31,2.653,0.188,-2.598,0.624,,,,,,
+US,R-vol (log RV),xgboost,-28.93,-5.196,0.19,-2.85,0.61,,,,,,
+US,R-big (>15 bp),base_rate,,,,,,-3.94,0.0,0.192,0.484,-1.67,25.333
+US,R-big (>15 bp),past_vol,,,,,,0.0,3.791,0.185,0.618,,25.333
+US,R-big (>15 bp),logit_l2,,,,,,-1.479,2.368,0.188,0.575,-0.84,25.333
+US,R-big (>15 bp),random_forest,,,,,,-2.705,1.188,0.19,0.582,-1.595,25.333
+US,R-big (>15 bp),xgboost,,,,,,-13.19,-8.899,0.21,0.525,-3.081,25.333

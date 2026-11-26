@@ -12,5 +12,7 @@ matplotlib>=3.8,<4
 # Machine learning (course sessions 3-5)
 scikit-learn>=1.5,<2
 xgboost>=2.0,<4
+# Website
+streamlit>=1.40,<2
 # Tests
 pytest>=8,<10

@@ -31,6 +31,9 @@ src/
   build_data.py   runs steps 1-4 (stops after step 3 if a critical check fails)
   explore.py      exploratory charts                      -> reports/figures/
   models.py       walk-forward evaluation of the models   -> reports/tables/, reports/figures/
+  trees.py        phase E, track D: random forest, XGBoost, direction model
+  risk.py         phase E, track R: forecasting slope volatility and large moves
+  attribution.py  phase E, track X: explaining each week's move by driver
 tests/            automated tests (point-in-time merge, no look-ahead, purging, statistics)
 reports/          charts and result tables
 app/              website (to come)
@@ -44,6 +47,9 @@ cp .env.example .env              # then add a free FRED API key
 python -m src.build_data          # download data, build the panel, run the data contract, build features
 python -m src.explore             # exploratory charts
 python -m src.models              # walk-forward evaluation (about 10 min with the placebo)
+python -m src.trees               # tree models and direction model
+python -m src.risk                # risk forecasts (add --placebo 0 50 for the placebo test)
+python -m src.attribution         # weekly attribution of slope moves
 python -m pytest                  # automated tests
 ```
 
