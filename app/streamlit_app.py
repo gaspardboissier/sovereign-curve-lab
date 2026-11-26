@@ -34,31 +34,59 @@ def load_csv(name: str, **kw) -> pd.DataFrame | None:
 FAMILY_COLORS = {"policy": NAVY, "inflation": "#E0A526", "risk": RED, "global": "#1FA2C9"}
 
 
-def hold_out_banner(today: dict) -> None:
-    if today.get("hold_out_mode"):
-        st.warning(f"Development mode: data shown up to {today['as_of_data']}. Live data are switched on "
+def hold_out_banner(data: dict) -> None:
+    if data.get("hold_out_mode"):
+        st.warning(f"Development mode: data shown up to {data['as_of']}. Live data are switched on "
                    "after the single final test on 2023–2026.")
 
 
+def fmt(x: float, unit: str = " bp") -> str:
+    return f"{x + 0.0:+.1f}{unit}"          # + 0.0 turns -0.0 into +0.0
+
+
+def zone_card(zone: str, z: dict) -> None:
+    name = "Euro area — ECB AAA curve (par)" if zone == "EUR" else "United States — Treasuries"
+    st.subheader(name)
+    r, f, g, lw, d = z["risk"], z["forwards"], z["regime"], z["last_week"], z["direction"]
+    c1, c2, c3 = st.columns(3)
+    c1.metric("2s10s", f"{z['slope_bp']:+.0f} bp", fmt(z["change_1w_bp"]) + " on the week")
+    c2.metric("Priced by the forwards, 3 months", fmt(f["implied_change_3m_bp"]),
+              help="Slope change already priced in today's curve (expectations hypothesis).")
+    c3.metric("Expected volatility, next month", f"±{r['one_month_sd_bp']:.0f} bp",
+              help="HAR forecast from past volatility of the slope (the best risk model out of sample).")
+    st.markdown(
+        f"- **What is priced.** The forwards price **{fmt(f['implied_change_1m_bp'])}** over 1 month and "
+        f"**{fmt(f['implied_change_3m_bp'])}** over 3 months. A DV01-neutral **steepener** therefore earns "
+        f"**{fmt(f['steepener_carry_roll_3m_bp'])}** of carry and roll-down over 3 months if the curve does not move "
+        f"(a flattener the opposite).\n"
+        f"- **Risk.** Expected volatility is higher than in {r['vol_percentile']}% of past months; probability of a move larger "
+        f"than 15 bp within a month: **{r['prob_move_over_15bp']}%** (on average: {r['base_rate_over_15bp']}%).\n"
+        f"- **Regime.** Central bank **{g['monetary_cycle']}** ({g['policy_change_6m_bp']:+d} bp in 6 months); "
+        f"{'**stress** (VIX ' + str(g['vix']) + ')' if g['stress'] else 'no market stress (VIX ' + str(g['vix']) + ')'}; "
+        f"curve **{g['curve']}**.\n"
+        f"- **Last week** ({lw['week']}): {fmt(lw['actual_bp'])} — policy {fmt(lw['policy'], '')}, inflation "
+        f"{fmt(lw['inflation'], '')}, risk {fmt(lw['risk'], '')}, other zone and FX {fmt(lw['global'], '')}, "
+        f"unexplained {fmt(lw['unexplained_bp'], '')} bp.\n"
+        f"- **Direction.** The 26-factor model says {fmt(d['model_forecast_1m_bp'])} over a month (typical move "
+        f"±{d['typical_1m_move_bp']:.0f} bp). Out of sample it has no reliable skill, and in the U.S. the forwards "
+        f"do better: treat it as indicative."
+    )
+
+
 def page_today() -> None:
-    st.title("Today")
-    today = load_json("today.json")
-    if today is None:
-        st.info("No forecast published yet.")
+    st.title("Curve monitor")
+    m = load_json("monitor.json")
+    if m is None:
+        st.info("No monitor published yet.")
         return
-    hold_out_banner(today)
-    cols = st.columns(2)
-    for col, zone in zip(cols, ("EUR", "US")):
-        z = today["zones"][zone]
-        d, r = z["direction"], z["risk"]
-        with col:
-            st.subheader("Euro area (ECB AAA, par)" if zone == "EUR" else "United States (Treasuries)")
-            st.metric("2s10s slope", f"{z['slope_bp']:+.1f} bp")
-            st.metric("Expected volatility, next month", f"{r['one_month_sd_bp']:.1f} bp",
-                      help="Standard deviation of the one-month slope change implied by the risk model.")
-            st.caption(f"Higher than {r['percentile_vs_history']}% of past months.")
-            st.metric("One-month direction forecast", f"{d['forecast_bp']:+.1f} bp")
-            st.caption(f"{d['note']} Typical one-month move: ±{d['historical_sd_bp']:.0f} bp.")
+    hold_out_banner(m)
+    st.caption(f"Data as of {m['as_of']}. 2s10s = 10-year minus 2-year government yield.")
+    for zone in ("EUR", "US"):
+        zone_card(zone, m["zones"][zone])
+    e = m["eur_minus_us"]
+    st.subheader("Euro area vs United States")
+    st.markdown(f"EUR 2s10s minus US 2s10s: **{e['spread_bp']:+.0f} bp**; the forwards price a change of "
+                f"**{e['implied_change_3m_bp']:+.1f} bp** in this gap over 3 months.")
     slopes = load_csv("slopes_weekly.csv", index_col=0, parse_dates=True)
     if slopes is not None:
         st.subheader("2s10s since 2004 (bp)")
@@ -95,10 +123,14 @@ def page_track_record() -> None:
         return
     zone = st.radio("Zone", ["EUR", "US"], horizontal=True, key="tr_zone")
     t = tr[tr.zone == zone].set_index("date")
-    gain = (t["actual"] ** 2 - (t["actual"] - t["ridge"]) ** 2).cumsum() / 1000
-    st.line_chart(gain.rename("cumulative gain vs no change (thousand bp²)"), color=[NAVY])
-    r2 = 100 * (1 - ((t["actual"] - t["ridge"]) ** 2).sum() / (t["actual"] ** 2).sum())
-    st.caption(f"Out-of-sample R² vs no change: {r2:+.1f}% — a rising line means the model beats \"no change\".")
+    gains = pd.DataFrame({
+        "26-factor ridge model": (t["actual"] ** 2 - (t["actual"] - t["ridge"]) ** 2).cumsum() / 1000,
+        "forward-implied change": (t["actual"] ** 2 - (t["actual"] - t["forward_implied"]) ** 2).cumsum() / 1000})
+    st.line_chart(gains, color=[MUTED, NAVY])
+    r2 = {c: 100 * (1 - ((t["actual"] - t[k]) ** 2).sum() / (t["actual"] ** 2).sum())
+          for c, k in (("ridge", "ridge"), ("forwards", "forward_implied"))}
+    st.caption(f"Cumulative reduction in squared error vs \"no change\" (thousand bp²): a rising line beats it. "
+               f"Out-of-sample R²: ridge {r2['ridge']:+.1f}%, forwards {r2['forwards']:+.1f}%.")
 
 
 # ---------------------------------------------------------------------------------------
@@ -172,7 +204,7 @@ def page_data_status() -> None:
                    + ", ".join(status["series_not_real_time"]))
 
 
-PAGES = {"Today": page_today, "Why": page_why, "Track record": page_track_record,
+PAGES = {"Curve monitor": page_today, "Why": page_why, "Track record": page_track_record,
          "Methodology": page_methodology, "Data status": page_data_status}
 
 with st.sidebar:

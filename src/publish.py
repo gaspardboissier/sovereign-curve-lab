@@ -2,14 +2,16 @@
 Writes the small files the website reads (site_data/), from the processed data.
 
     status.json            data contract result (copy of data/processed/data_status.json)
-    today.json             latest date, slope levels, one-month direction forecast, risk forecast
+    monitor.json           the curve monitor, per zone: slope, what the forwards price (and the
+                           carry + roll-down of a steepener), risk, regime, last week's drivers,
+                           the model's direction forecast (indicative); plus EUR - US
     slopes_weekly.csv      2s10s history, both zones (chart)
     attribution_recent.csv last 26 weeks of move attribution, by family (the "Why" page)
-    track_record.csv       out-of-sample backtest of the forecasts (2010-2022)
+    track_record.csv       out-of-sample record 2010-2022: actual move, ridge, forward-implied
 
-Hold-out discipline: until the single final evaluation on 2023-2026 has been run, the website is
-built with data cut at the end of 2022 (AS_OF below), so that nobody — the author included —
-looks at 2023-2026 model behaviour before that test. After it, AS_OF becomes None (live data).
+Hold-out discipline: until the single final test on 2023-2026 has been run, the website is built
+with data cut at the end of 2022 (AS_OF), so that nobody — the author included — looks at
+2023-2026 model behaviour before that test. After it, AS_OF = None (live data).
 
 How to run (project root):
     .venv/bin/python -m src.publish
@@ -20,76 +22,112 @@ import shutil
 
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 from src import attribution, features, risk
 from src.config import DATA_PROCESSED, PROJECT_ROOT
 from src.models import PURGE, make_models
+from src.variants import implied_slope_change
 
 SITE = PROJECT_ROOT / "site_data"
 SITE.mkdir(exist_ok=True)
-AS_OF = pd.Timestamp("2022-12-30")      # None after the hold-out evaluation (live website)
-DIRECTION_MODEL = "ridge"               # the best one-month model of phase D (no reliable signal)
-RISK_MODEL = "har"                      # replaced by the track R winner if it beats HAR (DM t > 1.96)
+AS_OF = pd.Timestamp("2022-12-30")      # None after the hold-out test (live website)
+DIRECTION_MODEL = "ridge"
 
 
-def cut(df: pd.DataFrame) -> pd.DataFrame:
+def cut(df):
     return df if AS_OF is None else df.loc[:AS_OF]
 
 
-def direction_forecast(zone: str) -> dict:
-    """Model refitted on every row whose target is known, applied to the latest Friday."""
+def regime(panel: pd.DataFrame, zone: str) -> dict:
+    """Same definitions as src/explain.py, at the last date (information available at t only)."""
+    policy = panel["EUR_DFR" if zone == "EUR" else "US_FFR"] * 100
+    chg = float(policy.diff(126).iloc[-1])
+    cycle = "hiking" if chg >= 25 else "cutting" if chg <= -25 else "on hold"
+    vix = panel["VIX"]
+    stress = bool(vix.iloc[-1] > vix.expanding(min_periods=250).quantile(0.8).iloc[-1])
+    return {"monetary_cycle": cycle, "policy_change_6m_bp": round(chg), "stress": stress,
+            "vix": round(float(vix.iloc[-1]), 1),
+            "curve": "inverted" if features.slopes(panel)[zone].iloc[-1] < 0 else "positive"}
+
+
+def risk_block(zone: str) -> dict:
+    """HAR forecast of next month's volatility and P(|move| > 15 bp) from past volatility."""
+    t = cut(risk.risk_table(zone))
+    last = t.index.max()
+    train = t[t.index <= last - PURGE].dropna(subset=["target_log_rv", "target_big"] + risk.HAR)
+    har = LinearRegression().fit(train[risk.HAR], train["target_log_rv"])
+    vol = float(np.exp(har.predict(t.loc[[last], risk.HAR])[0]))
+    logit = make_pipeline(StandardScaler(), LogisticRegression()).fit(train[["log_rv_20d"]], train["target_big"])
+    p_big = float(logit.predict_proba(t.loc[[last], ["log_rv_20d"]])[0, 1])
+    hist = np.exp(train["target_log_rv"])
+    return {"expected_daily_vol_bp": round(vol, 2), "one_month_sd_bp": round(vol * np.sqrt(20), 1),
+            "vol_percentile": round(float((hist < vol).mean() * 100)),
+            "prob_move_over_15bp": round(100 * p_big), "base_rate_over_15bp": round(100 * train["target_big"].mean())}
+
+
+def direction_block(zone: str) -> dict:
     table = cut(pd.read_csv(DATA_PROCESSED / f"features_{zone}.csv", index_col=0, parse_dates=True))
     last = table.index.max()
     train = table[table.index <= last - PURGE].dropna(subset=["target"])
     model = make_models()[DIRECTION_MODEL].fit(train[list(features.FAMILIES)], train["target"])
-    f = float(model.predict(table.loc[[last], list(features.FAMILIES)])[0])
-    return {"as_of": str(last.date()), "forecast_bp": round(f, 1),
-            "historical_sd_bp": round(float(train["target"].std()), 1),
-            "note": "No reliable directional signal out of sample (2010-2022): treat as indicative."}
-
-
-def risk_forecast(zone: str) -> dict:
-    """Expected volatility of daily slope moves over the next 20 business days (HAR)."""
-    t = risk.risk_table(zone)
-    t = cut(t)
-    last = t.index.max()
-    train = t[t.index <= last - PURGE].dropna(subset=["target_log_rv"] + risk.HAR)
-    from sklearn.linear_model import LinearRegression
-    m = LinearRegression().fit(train[risk.HAR], train["target_log_rv"])
-    vol = float(np.exp(m.predict(t.loc[[last], risk.HAR])[0]))
-    hist = np.exp(train["target_log_rv"])
-    return {"as_of": str(last.date()), "model": RISK_MODEL, "expected_daily_vol_bp": round(vol, 2),
-            "percentile_vs_history": round(float((hist < vol).mean() * 100)),
-            "one_month_sd_bp": round(vol * np.sqrt(20), 1)}
+    return {"model_forecast_1m_bp": round(float(model.predict(table.loc[[last], list(features.FAMILIES)])[0]), 1),
+            "typical_1m_move_bp": round(float(train["target"].std()), 1)}
 
 
 def main() -> None:
     status = DATA_PROCESSED / "data_status.json"
     if status.exists():
         shutil.copy(status, SITE / "status.json")
+        (SITE / "status.json").chmod(0o644)
     panel = cut(pd.read_csv(DATA_PROCESSED / "panel_daily.csv", index_col=0, parse_dates=True))
     s = features.slopes(panel)
-    weekly = s[s.index.dayofweek == 4].round(1)
-    weekly.to_csv(SITE / "slopes_weekly.csv", index_label="date")
+    fri = s[s.index.dayofweek == 4]
+    fri.round(1).to_csv(SITE / "slopes_weekly.csv", index_label="date")
 
-    today = {"as_of_data": str(panel.index.max().date()), "hold_out_mode": AS_OF is not None, "zones": {}}
+    monitor = {"as_of": str(panel.index.max().date()), "hold_out_mode": AS_OF is not None, "zones": {}}
+    implied = {}
     recent = []
     for zone in ("EUR", "US"):
-        today["zones"][zone] = {"slope_bp": float(s[zone].iloc[-1].round(1)),
-                                "direction": direction_forecast(zone), "risk": risk_forecast(zone)}
-        att = attribution.rolling_attribution(attribution.weekly_changes(panel, zone)).tail(26)
+        f1 = float(implied_slope_change(panel, zone, 1 / 12).iloc[-1])
+        f3 = float(implied_slope_change(panel, zone, 3 / 12).iloc[-1])
+        implied[zone] = (f1, f3)
+        att = attribution.rolling_attribution(attribution.weekly_changes(panel, zone))
+        last = att.iloc[-1]
+        monitor["zones"][zone] = {
+            "slope_bp": round(float(s[zone].iloc[-1]), 1),
+            "change_1w_bp": round(float(fri[zone].iloc[-1] - fri[zone].iloc[-2]), 1),
+            "change_1m_bp": round(float(s[zone].iloc[-1] - s[zone].iloc[-21]), 1),
+            "slope_percentile_since_2004": round(float((s[zone] < s[zone].iloc[-1]).mean() * 100)),
+            "forwards": {"implied_change_1m_bp": round(f1, 1), "implied_change_3m_bp": round(f3, 1),
+                         # P&L of a DV01-neutral steepener if the curve does not move = minus what is priced
+                         "steepener_carry_roll_1m_bp": round(-f1, 1), "steepener_carry_roll_3m_bp": round(-f3, 1)},
+            "risk": risk_block(zone),
+            "regime": regime(panel, zone),
+            "last_week": {"week": str(att.index[-1].date()), "actual_bp": round(float(last["actual"]), 1),
+                          **{f: round(float(last[f"family_{f}"]), 1) for f in attribution.FAMILY},
+                          "unexplained_bp": round(float(last["actual"] - last["fitted"] + last["intercept"]), 1)},
+            "direction": direction_block(zone),
+        }
         cols = ["actual", "fitted", "intercept"] + [f"family_{f}" for f in attribution.FAMILY]
-        recent.append(att[cols].round(2).assign(zone=zone))
-    (SITE / "today.json").write_text(json.dumps(today, indent=2))
+        recent.append(att.tail(26)[cols].round(2).assign(zone=zone))
+    monitor["eur_minus_us"] = {"spread_bp": round(float(s["EUR"].iloc[-1] - s["US"].iloc[-1]), 1),
+                               "implied_change_3m_bp": round(implied["EUR"][1] - implied["US"][1], 1)}
+    (SITE / "monitor.json").write_text(json.dumps(monitor, indent=2))
     pd.concat(recent).to_csv(SITE / "attribution_recent.csv", index_label="week")
 
     track = []
     for zone in ("EUR", "US"):
         p = pd.read_csv(DATA_PROCESSED / f"predictions_{zone}.csv", index_col=0, parse_dates=True)
-        track.append(p[["actual", "naive_zero", DIRECTION_MODEL]].assign(zone=zone))
+        v = pd.read_csv(DATA_PROCESSED / f"variants_predictions_{zone}.csv", index_col=0, parse_dates=True)
+        track.append(p[["actual", DIRECTION_MODEL]].join(v[["forward_implied"]]).assign(zone=zone))
     pd.concat(track).round(2).to_csv(SITE / "track_record.csv", index_label="date")
-    print(f"Website data written to site_data/ (data up to {today['as_of_data']}, "
-          f"hold-out mode: {today['hold_out_mode']})")
+    old = SITE / "today.json"
+    if old.exists():
+        old.unlink()
+    print(f"Website data written to site_data/ (data up to {monitor['as_of']}, hold-out mode: {monitor['hold_out_mode']})")
 
 
 if __name__ == "__main__":

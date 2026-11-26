@@ -1,0 +1,88 @@
+{
+  "as_of": "2022-12-30",
+  "hold_out_mode": true,
+  "zones": {
+    "EUR": {
+      "slope_bp": -1.5,
+      "change_1w_bp": 1.0,
+      "change_1m_bp": 3.9,
+      "slope_percentile_since_2004": 0,
+      "forwards": {
+        "implied_change_1m_bp": -2.6,
+        "implied_change_3m_bp": -7.7,
+        "steepener_carry_roll_1m_bp": 2.6,
+        "steepener_carry_roll_3m_bp": 7.7
+      },
+      "risk": {
+        "expected_daily_vol_bp": 3.22,
+        "one_month_sd_bp": 14.4,
+        "vol_percentile": 79,
+        "prob_move_over_15bp": 30,
+        "base_rate_over_15bp": 20
+      },
+      "regime": {
+        "monetary_cycle": "hiking",
+        "policy_change_6m_bp": 250,
+        "stress": false,
+        "vix": 21.7,
+        "curve": "inverted"
+      },
+      "last_week": {
+        "week": "2022-12-30",
+        "actual_bp": 1.0,
+        "policy": 1.5,
+        "inflation": -0.8,
+        "risk": -0.0,
+        "global": 1.1,
+        "unexplained_bp": -0.8
+      },
+      "direction": {
+        "model_forecast_1m_bp": -1.4,
+        "typical_1m_move_bp": 14.1
+      }
+    },
+    "US": {
+      "slope_bp": -53.0,
+      "change_1w_bp": 3.0,
+      "change_1m_bp": 24.0,
+      "slope_percentile_since_2004": 1,
+      "forwards": {
+        "implied_change_1m_bp": 0.8,
+        "implied_change_3m_bp": 2.8,
+        "steepener_carry_roll_1m_bp": -0.8,
+        "steepener_carry_roll_3m_bp": -2.8
+      },
+      "risk": {
+        "expected_daily_vol_bp": 4.66,
+        "one_month_sd_bp": 20.8,
+        "vol_percentile": 83,
+        "prob_move_over_15bp": 42,
+        "base_rate_over_15bp": 27
+      },
+      "regime": {
+        "monetary_cycle": "hiking",
+        "policy_change_6m_bp": 275,
+        "stress": false,
+        "vix": 21.7,
+        "curve": "inverted"
+      },
+      "last_week": {
+        "week": "2022-12-30",
+        "actual_bp": 3.0,
+        "policy": -0.5,
+        "inflation": 2.8,
+        "risk": -0.2,
+        "global": 1.2,
+        "unexplained_bp": -0.3
+      },
+      "direction": {
+        "model_forecast_1m_bp": -1.5,
+        "typical_1m_move_bp": 16.4
+      }
+    }
+  },
+  "eur_minus_us": {
+    "spread_bp": 51.5,
+    "implied_change_3m_bp": -10.5
+  }
+}
