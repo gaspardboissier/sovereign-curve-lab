@@ -34,6 +34,9 @@ src/
   trees.py        phase E, track D: random forest, XGBoost, direction model
   risk.py         phase E, track R: forecasting slope volatility and large moves
   attribution.py  phase E, track X: explaining each week's move by driver
+  variants.py     phase E: 3-month horizon, reduced / sign-restricted models, forward-implied change
+  explain.py      permutation importance by family, SHAP, results by regime
+  strategy.py     DV01-neutral 2s10s steepener / flattener backtest with costs
 tests/            automated tests (point-in-time merge, no look-ahead, purging, statistics)
 reports/          charts and result tables
 app/              website (to come)
@@ -50,6 +53,9 @@ python -m src.models              # walk-forward evaluation (about 10 min with t
 python -m src.trees               # tree models and direction model
 python -m src.risk                # risk forecasts (add --placebo 0 50 for the placebo test)
 python -m src.attribution         # weekly attribution of slope moves
+python -m src.variants            # remaining variants and forward-implied benchmark
+python -m src.explain             # explainability and regimes
+python -m src.strategy            # strategy backtest
 python -m pytest                  # automated tests
 ```
 

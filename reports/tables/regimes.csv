@@ -1,0 +1,13 @@
+zone,dimension,regime,weeks,ridge R2oos (%),ridge hit (%),flattening share (%),direction Brier skill (%),HAR vs random walk (%)
+EUR,monetary cycle,cutting,50,1.03,52.0,70.0,1.27,8.59
+EUR,monetary cycle,hiking,49,-11.47,46.94,51.02,-3.09,15.41
+EUR,monetary cycle,on hold,576,-3.21,54.34,56.6,0.03,25.37
+EUR,stress,calm,563,-2.17,53.64,57.55,0.03,24.17
+EUR,stress,stress,112,-10.44,53.57,55.36,-0.8,19.47
+EUR,curve,positive,673,-4.23,53.49,57.36,-0.12,23.08
+US,monetary cycle,cutting,58,-3.18,40.35,40.35,0.26,21.66
+US,monetary cycle,hiking,150,5.61,61.38,68.97,0.81,13.83
+US,monetary cycle,on hold,467,-0.61,49.89,55.82,2.31,18.77
+US,stress,calm,563,-1.09,51.82,56.93,2.07,17.81
+US,stress,stress,112,5.37,50.46,59.63,0.47,20.45
+US,curve,positive,652,-0.1,50.87,56.85,1.81,18.67

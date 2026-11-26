@@ -1,0 +1,21 @@
+zone,horizon,model,R2_oos vs naive (%),DM t-stat,hit ratio (%),base rate (%),PT t-stat,R2_oos 2012-22 (%)
+EUR,1 month,forward_implied,1.286,0.65,51.111,57.185,0.218,1.816
+EUR,1 month,reduced_ols,-23.898,-2.406,47.556,57.185,-1.069,-18.767
+EUR,1 month,reduced_ridge,-2.577,-1.277,46.37,57.185,-1.696,-3.309
+EUR,1 month,sign_restricted,-2.549,-1.358,47.852,57.185,-0.726,-3.183
+EUR,3 months,hist_mean,-4.091,-1.796,43.178,59.22,,-3.633
+EUR,3 months,momentum,-96.066,-3.35,51.574,59.22,0.047,-78.28
+EUR,3 months,majority,,,59.22,59.22,,
+EUR,3 months,forward_implied,4.758,0.904,51.424,59.22,0.037,6.797
+EUR,3 months,ridge,-8.029,-1.377,45.727,59.22,-1.485,-10.078
+EUR,3 months,lasso,-8.385,-2.223,41.829,59.22,-2.525,-9.008
+US,1 month,forward_implied,6.075,2.892,61.339,57.382,3.508,6.587
+US,1 month,reduced_ols,-65.862,-1.717,59.665,57.382,2.712,-74.304
+US,1 month,reduced_ridge,0.476,0.429,57.23,57.382,1.483,1.619
+US,1 month,sign_restricted,-4.805,-1.201,58.295,57.382,2.276,-5.525
+US,3 months,hist_mean,-5.356,-1.802,41.301,64.297,,-2.784
+US,3 months,momentum,-70.59,-3.755,59.758,64.297,1.866,-69.018
+US,3 months,majority,,,62.935,64.297,,
+US,3 months,forward_implied,16.379,3.156,72.012,64.297,5.011,16.552
+US,3 months,ridge,1.14,0.186,57.186,64.297,0.674,0.706
+US,3 months,lasso,-11.921,-1.48,44.781,64.297,-0.736,-14.749

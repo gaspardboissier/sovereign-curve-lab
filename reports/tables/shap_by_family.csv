@@ -1,0 +1,13 @@
+zone,family,mean |contribution| (bp),share (%)
+EUR,curve,0.42,20.51
+EUR,policy,0.1,4.99
+EUR,inflation,0.71,34.62
+EUR,activity,0.25,12.29
+EUR,risk,0.45,21.8
+EUR,other,0.12,5.8
+US,curve,0.18,12.79
+US,policy,0.16,11.48
+US,inflation,0.42,29.71
+US,activity,0.23,16.14
+US,risk,0.23,16.19
+US,other,0.19,13.68

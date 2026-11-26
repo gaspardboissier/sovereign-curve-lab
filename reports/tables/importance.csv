@@ -1,0 +1,25 @@
+zone,model,family,importance (% increase in loss),sd over repeats
+EUR,ridge,curve,-0.87,0.35
+EUR,ridge,policy,0.17,0.08
+EUR,ridge,inflation,-1.81,0.57
+EUR,ridge,activity,-0.09,0.07
+EUR,ridge,risk,-1.03,0.31
+EUR,ridge,other,-0.13,0.13
+EUR,direction,curve,-0.28,0.1
+EUR,direction,policy,0.04,0.02
+EUR,direction,inflation,-0.04,0.07
+EUR,direction,activity,-0.01,0.02
+EUR,direction,risk,-0.29,0.1
+EUR,direction,other,0.09,0.06
+US,ridge,curve,-0.12,0.14
+US,ridge,policy,0.03,0.1
+US,ridge,inflation,0.16,0.16
+US,ridge,activity,-0.23,0.12
+US,ridge,risk,-0.11,0.11
+US,ridge,other,-0.25,0.13
+US,direction,curve,-0.03,0.06
+US,direction,policy,0.12,0.03
+US,direction,inflation,-0.01,0.04
+US,direction,activity,-0.12,0.12
+US,direction,risk,-0.02,0.06
+US,direction,other,0.01,0.11

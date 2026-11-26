@@ -74,3 +74,25 @@ def test_attribution_week_not_in_its_own_estimation(panel):
     w2.iloc[-1, w2.columns.get_loc("slope_change")] += 50.0
     t2 = attribution.rolling_attribution(w2)
     assert np.isclose(t1["fitted"].iloc[-1], t2["fitted"].iloc[-1])
+
+
+def test_forward_implied_change(panel):
+    """Flat curve: nothing priced. Any curve: the value at t uses data up to t only."""
+    from src import variants
+    flat = panel.copy()
+    for cols in variants.MATURITIES.values():
+        flat[list(cols.values())] = 2.0
+    assert np.allclose(variants.implied_slope_change(flat, "US", 1 / 12), 0)
+    full = variants.implied_slope_change(panel, "EUR", 3 / 12)
+    cut = variants.implied_slope_change(panel.loc[:"2014-06-30"], "EUR", 3 / 12)
+    assert np.isclose(cut.iloc[-1], full.loc[cut.index[-1]])
+
+
+def test_strategy_pnl_and_costs():
+    from src import strategy
+    idx = pd.date_range("2020-01-03", periods=4, freq="W-FRI")
+    pos = pd.DataFrame({"s": [1.0, 1.0, -1.0, -1.0]}, index=idx)
+    move = pd.Series([2.0, -1.0, 3.0, 0.0], index=idx)
+    p = strategy.pnl(pos, move, cost=0.5)["s"]
+    # week 1: open 1 unit (cost 0.5); week 3: flip from +1 to -1 (2 units traded, cost 1.0)
+    assert np.allclose(p.values, [2.0 - 0.5, -1.0, -3.0 - 1.0, 0.0])
