@@ -1,0 +1,9 @@
+# daily-change correlation, Kim-Wright fitted 2s10s vs CMT 2s10s: 0.722
+horizon,observations,expectations share (%),term-premium share (%),covariance share (%),"corr(expectations, term premium)"
+1 week,958,45.179,18.206,36.615,0.638
+1 month,239,49.032,14.856,36.112,0.669
+3 months,79,59.855,12.831,27.315,0.493
+
+horizon,beta forwards alone,t,R2 alone (%),beta forwards (with TP),t (with TP),gamma term-premium slope,t gamma,R2 with TP (%)
+1 month,1.906,3.058,3.989,2.045,3.007,0.02,0.487,4.185
+3 months,1.836,3.788,10.143,2.033,3.914,0.084,0.75,10.714

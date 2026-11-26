@@ -37,9 +37,14 @@ src/
   variants.py     phase E: 3-month horizon, reduced / sign-restricted models, forward-implied change
   explain.py      permutation importance by family, SHAP, results by regime
   strategy.py     DV01-neutral 2s10s steepener / flattener backtest with costs
+  expectations.py expectations-hypothesis test (2s10s and its legs) and other curve segments
+  term_premium.py U.S. slope split into expected rates and term premium (Kim-Wright, descriptive)
+  spillover.py    next-day spillover from the U.S. close to the euro area slope
+  ranges.py       calibrated forecast ranges (split conformal prediction, HAR-scaled)
+  neural.py       neural network (multi-layer perceptron) on the 26 features
 tests/            automated tests (point-in-time merge, no look-ahead, purging, statistics)
 reports/          charts and result tables
-app/              website (to come)
+app/              website (Streamlit curve monitor)
 ```
 
 ## How to run
@@ -56,6 +61,11 @@ python -m src.attribution         # weekly attribution of slope moves
 python -m src.variants            # remaining variants and forward-implied benchmark
 python -m src.explain             # explainability and regimes
 python -m src.strategy            # strategy backtest
+python -m src.expectations        # expectations hypothesis and curve segments
+python -m src.term_premium        # Kim-Wright decomposition (U.S.)
+python -m src.spillover           # U.S. -> euro area next-day spillover
+python -m src.ranges              # conformal forecast ranges
+python -m src.neural              # neural network (about 10 min)
 python -m pytest                  # automated tests
 ```
 

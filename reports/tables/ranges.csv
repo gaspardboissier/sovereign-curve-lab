@@ -1,0 +1,13 @@
+zone,level (%),weeks,n,coverage adaptive (%),coverage constant (%),avg width adaptive (bp),avg width constant (bp)
+EUR,80,all weeks,622,81.99,85.85,30.07,32.11
+EUR,80,calm weeks,476,80.67,88.66,26.58,31.98
+EUR,80,volatile weeks,146,86.3,76.71,41.46,32.54
+EUR,90,all weeks,622,90.84,94.37,39.51,43.87
+EUR,90,calm weeks,476,90.34,96.85,35.03,43.89
+EUR,90,volatile weeks,146,92.47,86.3,54.09,43.81
+US,80,all weeks,622,77.65,79.9,31.71,34.2
+US,80,calm weeks,496,77.42,83.47,28.54,34.73
+US,80,volatile weeks,126,78.57,65.87,44.18,32.11
+US,90,all weeks,622,89.71,90.51,45.15,51.02
+US,90,calm weeks,496,88.71,93.55,40.63,52.01
+US,90,volatile weeks,126,93.65,78.57,62.97,47.11

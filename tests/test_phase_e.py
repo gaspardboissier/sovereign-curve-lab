@@ -96,3 +96,27 @@ def test_strategy_pnl_and_costs():
     p = strategy.pnl(pos, move, cost=0.5)["s"]
     # week 1: open 1 unit (cost 0.5); week 3: flip from +1 to -1 (2 units traded, cost 1.0)
     assert np.allclose(p.values, [2.0 - 0.5, -1.0, -3.0 - 1.0, 0.0])
+
+
+def test_ols_hac_matches_plain_ols_without_lags():
+    from src.expectations import ols_hac
+    rng = np.random.default_rng(5)
+    x = rng.normal(size=400)
+    y = 1.0 + 0.5 * x + rng.normal(size=400)
+    r = ols_hac(y, x, lags=0)
+    X = np.column_stack([np.ones(400), x])
+    b = np.linalg.lstsq(X, y, rcond=None)[0]
+    e = y - X @ b
+    white = np.sqrt(np.diag(np.linalg.inv(X.T @ X) @ (X * e[:, None]).T @ (X * e[:, None]) @ np.linalg.inv(X.T @ X)))
+    assert np.isclose(r["beta"], b[1]) and np.isclose(r["se_beta"], white[1])
+
+
+def test_spillover_target_is_next_day(panel):
+    from src import spillover
+    from src.features import slopes
+    d = spillover.daily_table(panel)
+    eur = slopes(panel)["EUR"]
+    t = d.index[50]
+    nxt = eur.index[eur.index.get_loc(t) + 1]
+    assert np.isclose(d.loc[t, "target"], eur.loc[nxt] - eur.loc[t])
+    assert np.isclose(d.loc[t, "eur_slope_chg"], eur.loc[t] - eur.iloc[eur.index.get_loc(t) - 1])
