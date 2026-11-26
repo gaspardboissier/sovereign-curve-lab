@@ -4,7 +4,7 @@
 
 Academic project — *Machine Learning for Finance* (G. Coqueret), MSc in Finance, emlyon business school.
 
-> Work in progress. The final deliverable is a self-updating website.
+> Work in progress. The final deliverable is a self-updating website, rebuilt every business day by GitHub Actions and published on GitHub Pages.
 
 ## Approach
 
@@ -42,9 +42,12 @@ src/
   spillover.py    next-day spillover from the U.S. close to the euro area slope
   ranges.py       calibrated forecast ranges (split conformal prediction, HAR-scaled)
   neural.py       neural network (multi-layer perceptron) on the 26 features
+  publish.py      curve monitor data for the website                -> site_data/
+  build_site.py   builds the static website from site_data/ and reports/tables/ -> _site/
 tests/            automated tests (point-in-time merge, no look-ahead, purging, statistics)
 reports/          charts and result tables
-app/              website (Streamlit curve monitor)
+site/             website templates, stylesheet, self-hosted font and chart library
+site_data/        the small files the website reads (written daily by src/publish.py)
 ```
 
 ## How to run
@@ -66,6 +69,8 @@ python -m src.term_premium        # Kim-Wright decomposition (U.S.; downloads 4 
 python -m src.spillover           # U.S. -> euro area next-day spillover
 python -m src.ranges              # conformal forecast ranges
 python -m src.neural              # neural network (about 10 min)
+python -m src.publish             # curve monitor data -> site_data/
+python -m src.build_site          # website -> _site/ (open _site/index.html, or: python -m http.server -d _site)
 python -m pytest                  # automated tests
 python -m src.checks --as-of 2026-12-05   # re-check a frozen data snapshot (staleness vs its download date)
 ```

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero-dark">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="asof">Curve monitor, close of {{ as_of_long }}</p>
+        <h1>{{ headline }}</h1>
+        <div class="curve-key-dark" aria-hidden="true"><span>Today</span><span class="k-fwd">Priced for three months ahead</span><span class="k-ago">One month ago</span></div>
+      </div>
+      <div class="curve-chart" data-chart="curves" role="img" aria-label="Euro area and U.S. government yield curves: today, one month ago, and the curve the forwards price for three months ahead."></div>
+    </div>
+    <div class="ticker">
+      {% for t in ticker %}<div><div class="label">{{ t.label }}</div><div class="val" style="color: {{ t.color }}">{{ t.val }}</div><div class="sub">{{ t.sub }}</div></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="cards">
+    {% for z in zones %}
+      <article class="card" style="--c: {{ z.color }}; --tint: {{ z.tint }}" aria-labelledby="zone-{{ z.code }}">
+        <div class="card-head"><h2 id="zone-{{ z.code }}">{{ z.name }}</h2><span class="source">{{ z.source }}</span></div>
+        <div class="big"><span class="num">{{ z.slope }}</span><span class="unit">bp</span><span class="chg">{{ z.change_1w }} on the week, {{ z.change_1m }} on the month</span></div>
+        <h3>Against its history since 2004</h3>
+        {{ z.hist_svg | safe }}
+        <div class="pair">
+          <div class="tinted"><div class="label">Priced by the forwards</div><div class="val">{{ z.f3 }}</div><div class="sub">over three months ({{ z.f1 }} over one)</div></div>
+          <div class="tinted"><div class="label">A steepener earns, if nothing moves</div><div class="val">{{ z.carry3 }}</div><div class="sub">carry and roll-down over three months; a flattener the opposite</div></div>
+        </div>
+        <h3>Next month: 80% and 90% ranges</h3>
+        {{ z.range_svg | safe }}
+        <div class="legend-inline"><span style="--c: {{ z.color }}">80% {{ z.r80 }}</span><span style="--c: {{ z.light }}">90% {{ z.r90 }}</span></div>
+        <h3>Regime</h3>
+        {{ z.chips | safe }}
+      </article>
+    {% endfor %}
+    </div>
+
+    {% if overnight %}
+    <section class="ny" aria-label="Read-across from New York">
+      <div class="what"><div class="label">Read-across from New York</div><div class="title">The U.S. close travels to the next euro session</div>
+        <div class="note">About {{ overnight.beta }} bp of euro 2s10s per bp of U.S. 2s10s, significant out of sample since 2010. A rule of thumb for the live U.S. close, not a trading signal.</div></div>
+      <div class="flow">
+        <div class="ny-box"><div class="label">U.S. 2s10s, {{ overnight.session }}</div><div class="val" style="color:#ffa76b">{{ overnight.us_move }}</div></div>
+        <svg width="54" height="20" viewBox="0 0 54 20" aria-hidden="true"><path d="M2 10 H46 M38 3 L48 10 L38 17" fill="none" stroke="#9fb0cc" stroke-width="2"/></svg>
+        <div class="ny-box"><div class="label">Euro 2s10s, next session</div><div class="val" style="color:#7fa6ff">{{ overnight.implied }}</div></div>
+      </div>
+    </section>
+    {% endif %}
+
+    <div class="teasers-head"><h2>What two decades of data say</h2><a href="research.html">Read the research</a><a href="dashboard.html">Open the dashboard</a></div>
+    <div class="teasers">
+      {% for t in teasers %}<div class="teaser" style="--c: {{ t.color }}"><div class="t">{{ t.title }}</div><div class="n">{{ t.number }}</div><div class="d">{{ t.text }}</div></div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

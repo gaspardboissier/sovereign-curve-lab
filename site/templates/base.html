@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Sovereign Curve Lab</title>
+<meta name="description" content="Euro area and U.S. 2s10s: what the curve prices, how much it may move, what moved it, and what machine learning can and cannot forecast. Updated every business day.">
+<link rel="preload" href="static/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="static/style.css?v={{ version }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 24 C9 9 15 7 29 8' fill='none' stroke='%232456d6' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body class="{{ body_class }}">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M2 17 C7 5 12 3 24 4" fill="none" stroke="#2456d6" stroke-width="2.6" stroke-linecap="round"/><path d="M2 12 C8 8 14 8 24 12" fill="none" stroke="#e0691f" stroke-width="2.6" stroke-linecap="round"/></svg>
+      Sovereign Curve Lab
+    </a>
+    <nav class="site-nav" aria-label="Pages">
+      {% for href, label in nav %}<a href="{{ href }}"{% if href == page %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+  </div>
+</header>
+{% if hold_out_mode %}
+<div class="notice" role="note"><div class="wrap">Development version: everything shown uses data up to {{ as_of_long }}. Live data are switched on after the single final out-of-sample test on 2023–2026.</div></div>
+{% endif %}
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Gaspard Boissier, MSc in Finance, emlyon business school. Machine Learning for Finance (Prof. G. Coqueret).</span>
+    <span>Data: ECB Data Portal, FRED and ALFRED (St. Louis Fed), Eurostat. Built {{ built_at }}. Research project, not investment advice.</span>
+  </div>
+</footer>
+<script>window.CHARTS = {{ charts_json | safe }};</script>
+<script src="static/vendor/plotly-basic.min.js"></script>
+<script src="static/charts.js?v={{ version }}"></script>
+</body>
+</html>

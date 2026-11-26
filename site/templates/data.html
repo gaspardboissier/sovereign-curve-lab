@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap">
+  <section class="section prose">
+    <h1>Data status</h1>
+    <p class="lede">A data contract runs after every download. If a critical check fails, the update stops and the site keeps the last valid data.</p>
+    <p class="status-line"><span class="status-dot {{ 'ok' if status_ok else 'fail' }}" aria-hidden="true"></span>Data contract: {{ status.status }}</p>
+    <p class="muted small">Checked {{ status.checked_at }}{% if status.staleness_reference_date %}, freshness measured against {{ status.staleness_reference_date }}{% endif %}.</p>
+    {% if status.critical %}<h2>Critical problems</h2><ul>{% for m in status.critical %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+    <h2>Cross-source checks</h2>
+    <p class="muted">The same quantity, computed or published by two different sources, must agree.</p>
+    <ul>{% for m in status.cross_checks %}<li>{{ m }}</li>{% endfor %}</ul>
+    {% if status.warnings %}<h2>Warnings</h2><ul>{% for m in status.warnings %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+    <h2>Last observation per series</h2>
+    <div class="table-scroll">{{ last_table | safe }}</div>
+    {% if status.series_not_real_time %}<p class="muted small">Model inputs that are latest revised data rather than first releases: {{ status.series_not_real_time | join(', ') }}.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

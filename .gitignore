@@ -10,7 +10,17 @@ __pycache__/
 
 # Data: re-downloaded and rebuilt by the pipeline (src/build_data.py)
 data/raw/
-data/processed/
+data/processed/*
+# ...except the out-of-sample backtest forecasts the website reads (track record, ranges)
+!data/processed/predictions_EUR.csv
+!data/processed/predictions_US.csv
+!data/processed/variants_predictions_EUR.csv
+!data/processed/variants_predictions_US.csv
+!data/processed/risk_predictions_EUR.csv
+!data/processed/risk_predictions_US.csv
+
+# Website build output (rebuilt and published by GitHub Actions)
+_site/
 
 # Personal revision notes (not part of the project deliverable)
 Claude outputs/

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap">
+  <section class="section">
+    <div class="section-head">
+      <h1>Track record</h1>
+      <p class="lede">Every forecast below was made with data available at the time, by a model trained only on earlier years, from 2010 to 2022. The benchmark is the simplest one there is: the slope does not move.</p>
+    </div>
+    <div class="prose">
+      <p>The lines add up, week after week, how much smaller each forecast's squared error is than the no-change forecast's. A rising line beats "no change"; a falling one does worse. Two forecasts are compared: the 26-factor ridge model, and the change already priced by the forward curve, which needs no estimation at all.</p>
+    </div>
+  </section>
+  {% for z in zones %}
+  <section class="section">
+    <div class="section-head"><h2>{{ z.name }}</h2>
+      <p class="muted">Out-of-sample R² against no change: forwards {{ z.r2_fwd }}, ridge model {{ z.r2_ridge }}.</p></div>
+    <div class="chart" data-chart="track_{{ z.code }}" role="img" aria-label="Cumulative reduction in squared error against no change, {{ z.name }}."></div>
+    <p class="chart-caption">Cumulative reduction in squared error against "no change", thousand bp².</p>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

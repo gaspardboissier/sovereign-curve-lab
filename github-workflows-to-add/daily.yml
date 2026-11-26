@@ -1,0 +1,57 @@
+# Daily update of the website, every business day, on GitHub's servers (the author's computer
+# can be off).
+# 1. download all series and rebuild the point-in-time panel
+# 2. run the data contract: if a critical check fails, the job stops here and the website
+#    keeps showing the last valid version — nothing doubtful is published
+# 3. rebuild features, the curve monitor and the attribution (src.publish), commit the small
+#    files the website reads (site_data/), then build the pages (src.build_site) and publish
+#    them on GitHub Pages. Raw data are never committed.
+name: daily-update
+on:
+  schedule:
+    - cron: "17 7 * * 2-6"        # 07:17 UTC, Tuesday to Saturday (= data of Monday to Friday)
+  workflow_dispatch:               # manual run from the Actions tab
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Tests
+        run: python -m pytest -q
+      - name: Data, data contract, features
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python -m src.build_data
+      - name: Curve monitor data
+        run: python -m src.publish
+      - name: Commit website data
+        run: |
+          git config user.name "daily-update bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add site_data
+          git diff --cached --quiet || git commit -m "Daily data update $(date -u +%Y-%m-%d)"
+          git push
+      - name: Build the pages
+        run: python -m src.build_site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

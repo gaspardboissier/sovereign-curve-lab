@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap">
+  <section class="section prose">
+    <h1>Method</h1>
+    <p class="lede">How the data are built, how every model is tested, and what the results can and cannot say.</p>
+
+    <h2>Question</h2>
+    <p>Can machine learning forecast the change in the 2s10s slope (10-year minus 2-year government yield) over the next 20 business days, in the euro area and in the United States, and explain what drives it? One model per zone. Euro area: ECB curve of AAA-rated euro area central government bonds, par yields, the same convention as U.S. Treasury constant-maturity yields.</p>
+
+    <h2>Data</h2>
+    <p>37 series since September 2004 from the ECB Data Portal, FRED and ALFRED (Federal Reserve Bank of St. Louis) and Eurostat, downloaded every business day: yield curves and policy rates, inflation and inflation expectations, activity, risk and financial conditions, oil and the euro-dollar rate. 26 features in six families are built from them.</p>
+    <p><strong>Point in time.</strong> Every value is dated the day it became public. U.S. macro data are taken as first released (ALFRED vintages), with 12-month changes computed inside a single published version, so that a later re-basing of an index cannot leak in. For the euro model, U.S. market data, which close about five hours later in New York, are those of the previous business day.</p>
+
+    <h2>Evaluation</h2>
+    <ul>
+      <li><strong>Walk-forward.</strong> Train on all earlier data, forecast the next calendar year, refit, move on: 2010 to 2022, about 675 weekly forecasts per zone.</li>
+      <li><strong>Purge.</strong> One-month targets overlap, so training rows whose target window reaches into the test year are removed.</li>
+      <li><strong>Tuning inside the past only.</strong> Penalties and tree depths are chosen by time-ordered cross-validation within the training data, with the scaling refitted in every fold.</li>
+      <li><strong>Hold-out.</strong> 2023 to 2026 is kept aside and used once, at the very end, on models chosen beforehand.</li>
+      <li><strong>Benchmarks.</strong> "No change" for the size of moves; the share of flattening weeks (57% out of sample) for directions; for risk, the HAR model built on past volatility.</li>
+      <li><strong>Tests.</strong> Diebold-Mariano for forecast errors and Pesaran-Timmermann-type tests for directions, both with Newey-West errors for overlapping targets; a placebo that re-runs everything on time-shifted targets, 50 times, to see what "no information" produces.</li>
+    </ul>
+
+    <h2>Pre-registration</h2>
+    <p>After the first results, every further target, model, benchmark and success criterion was written down before it was run, and every variant is reported whether it works or not: risk forecasting, move attribution, trees and boosting, a direction model, a three-month horizon, reduced and sign-restricted models, explainability, regimes, a strategy backtest, the expectations-hypothesis test, curve segments, the term premium, the U.S. to euro spillover, calibrated ranges and a neural network. Dozens of model, target and zone combinations were tested; at the 5% level a few successes are expected by chance alone, so results are read together and the retained ones are confirmed on the hold-out.</p>
+
+    <h2>Safeguards</h2>
+    <ul>
+      <li>A data contract after every download: plausible bounds, staleness, publication lags, extreme jumps, and cross-checks of the same quantity from two sources. A critical failure stops the update.</li>
+      <li>Automated tests on every code change, including the absence of look-ahead, the purge and the hold-out boundary. Deliberately introduced bugs are caught.</li>
+      <li>An independent review of the pipeline, and a full re-run from the raw data that reproduces every published number exactly.</li>
+    </ul>
+
+    <h2>Limits</h2>
+    <ul>
+      <li>Euro area macro data are the latest revised version, dated with a conservative publication lag; the NFCI is real-time only from 2011.</li>
+      <li>The forward-implied change uses linear interpolation between six maturities, and U.S. constant-maturity yields stand in for zero-coupon rates.</li>
+      <li>The Kim-Wright term premium is re-estimated by the Federal Reserve: used to describe, not to forecast.</li>
+      <li>About 170 independent months out of sample: small differences between models are within noise.</li>
+      <li>The strategy backtest ignores financing and bid-offer beyond a flat cost per unit traded.</li>
+    </ul>
+
+    <h2>Use of AI</h2>
+    <p>The code was written with Claude (Anthropic) under the author's direction: research question, design choices, evaluation rules and interpretation are the author's. An independent AI review audited the pipeline. The full log of prompts, outputs and corrections is part of the project report.</p>
+
+    <h2>Code and data</h2>
+    <p>Python: pandas, scikit-learn, XGBoost. The site is rebuilt every business day by GitHub Actions from the same code. Sources: European Central Bank, Federal Reserve Bank of St. Louis, Eurostat, Board of Governors of the Federal Reserve System (Kim-Wright).</p>
+  </section>
+</div>
+{% endblock %}

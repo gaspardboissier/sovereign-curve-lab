@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="dash">
+  <div class="wrap">
+    <div class="dash-head">
+      <h1>Dashboard</h1>
+      <span class="pill">Close of {{ as_of_long }}</span>
+    </div>
+    <nav class="dash-nav" aria-label="Dashboard sections">
+      <a href="#levels">Where the curves are</a><a href="#priced">What is priced</a><a href="#risk">How much they may move</a><a href="#drivers">What moved them</a><a href="#history">History and record</a>
+    </nav>
+
+    <section class="dash-section" id="levels">
+      <div class="dash-section-head"><h2>Where the curves are</h2><p>Yields by maturity, and each 2s10s against its own history since 2004.</p></div>
+      <div class="tiles">
+        <div class="tile" style="--s: 7"><h3>Yield curves: today, priced for three months ahead, a month ago</h3>
+          <div class="chart" style="height: 470px" data-chart="curves_light" role="img" aria-label="Yield curves, euro area and United States."></div>
+          <details class="data"><summary>Yields and their changes by maturity</summary><div class="table-scroll">{{ yields_table | safe }}</div></details></div>
+        <div class="tile-stack" style="--s: 5">
+          {% for z in zones %}
+          <div class="tile" style="--c: {{ z.color }}"><h3>{{ z.name }} 2s10s</h3>
+            <div class="big"><span class="num">{{ z.slope }}</span><span class="muted">bp</span><span class="muted small" style="margin-left:.6rem">{{ z.change_1w }} week, {{ z.change_1m }} month</span></div>
+            {{ z.hist_svg | safe }}
+            <div style="margin-top:.8rem">{{ z.chips | safe }}</div></div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="dash-section" id="priced">
+      <div class="dash-section-head"><h2>What is priced</h2><p>The changes already built into today's forward curve. A DV01-neutral steepener earns minus these in carry and roll-down if nothing moves.</p></div>
+      <div class="tiles">
+        <div class="tile" style="--s: 6"><h3>2s10s change priced by the forwards</h3>{{ priced_svg | safe }}</div>
+        <div class="tile" style="--s: 6"><h3>By curve segment, bp: level and change priced over three months</h3>
+          <div class="table-scroll">{{ segments_table | safe }}</div>
+          <p class="foot">Out of sample, the forwards' skill sits in the 2s5s. Euro segments on the zero-coupon curve.</p></div>
+      </div>
+    </section>
+
+    <section class="dash-section" id="risk">
+      <div class="dash-section-head"><h2>How much they may move</h2><p>Next month's expected volatility of the 2s10s, from its own past, and the ranges it implies around the forwards.</p></div>
+      <div class="tiles">
+        <div class="tile" style="--s: 5"><h3>Expected volatility against past months</h3>
+          <div class="gauges">{% for z in zones %}<div>{{ z.gauge | safe }}<div class="small"><strong style="color: {{ z.color }}">{{ z.name }}</strong></div><div class="small muted">±{{ z.sd }} bp, {{ z.p_big }}% chance of a move above 15 bp</div></div>{% endfor %}</div></div>
+        <div class="tile" style="--s: 7"><h3>Ranges for the next month</h3>
+          {% for z in zones %}<div class="range-row"><div class="zone-label" style="--c: {{ z.color }}">{{ z.name }}</div>{{ z.range_svg | safe }}<div class="small muted">80% {{ z.r80 }}, 90% {{ z.r90 }}</div></div>{% endfor %}</div>
+      </div>
+    </section>
+
+    <section class="dash-section" id="drivers">
+      <div class="dash-section-head"><h2>What moved them</h2><p>Each week's move split into its drivers, estimated on the previous three years. <a href="why.html">How moves are explained</a></p></div>
+      <div class="tiles">
+        {% for z in zones %}
+        <div class="tile" style="--s: 6"><h3><span style="color: {{ z.color }}">{{ z.name }}</span>: last week {{ z.lw_actual }}</h3>{{ z.drivers_svg | safe }}
+          <div class="chart short" data-chart="why_{{ z.code }}" role="img" aria-label="Weekly 2s10s change and contributions, last 26 weeks, {{ z.name }}." style="margin-top:1rem"></div></div>
+        {% endfor %}
+        {% if overnight %}
+        <div class="tile ny-tile" style="--s: 12">
+          <div><h3>Read-across from New York</h3><p class="small muted" style="margin:0">The U.S. market closes about five hours after Europe. Out of sample since 2010: R² +{{ spill_r2 }}%, right direction {{ spill_hit }}% of days against {{ spill_base }}%.</p></div>
+          <div class="ny-flow"><div class="ny-chip us"><span class="small">U.S. 2s10s, {{ overnight.session }}</span><strong>{{ overnight.us_move }}</strong></div>
+            <span class="small muted">× {{ overnight.beta }}</span>
+            <svg width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><path d="M2 10 H40 M32 3 L42 10 L32 17" fill="none" stroke="#7a8594" stroke-width="2"/></svg>
+            <div class="ny-chip eur"><span class="small">Euro 2s10s, next session</span><strong>{{ overnight.implied }}</strong></div></div>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="dash-section" id="history">
+      <div class="dash-section-head"><h2>History and record</h2><p>The 2s10s since 2004, the gap between the two curves, and how forecasts fared out of sample.</p></div>
+      <div class="tiles">
+        <div class="tile" style="--s: 12"><h3>2s10s since 2004, bp</h3><div class="chart tall" data-chart="history" role="img" aria-label="2s10s since 2004, both zones."></div></div>
+        <div class="tile" style="--s: 6"><h3>Euro minus U.S. 2s10s, bp</h3><div class="chart short" data-chart="spread" role="img" aria-label="Euro minus U.S. 2s10s since 2004."></div>
+          <p class="foot">Today {{ spread }}; the forwards price a change of {{ spread_3m }} over three months.</p></div>
+        <div class="tile" style="--s: 6"><h3>Out-of-sample R² against no change, 2010–2022</h3><div class="chart short" data-chart="track_bars" role="img" aria-label="Out-of-sample R² of forwards and ridge."></div>
+          <p class="foot"><a href="track.html">Full track record</a> and <a href="research.html">every model tested</a>.</p></div>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap">
+  <section class="section">
+    <div class="section-head">
+      <h1>Why did the curve move?</h1>
+      <p class="lede">Each week's change in the 2s10s, split into what moved alongside it over the same week: the policy front end, inflation compensation, risk appetite, and the other zone and the euro-dollar rate.</p>
+    </div>
+    <div class="prose">
+      <p>For each week, a regression of weekly 2s10s changes on these drivers is estimated on the previous three years only, then applied to the week's moves. The contribution of a family is its coefficients times its moves. No driver contains the zone's own 2-year or 10-year yield, so nothing is explained mechanically. For the euro area, U.S. market data are taken at the previous U.S. close.</p>
+      <p>This explains moves after the fact; it is not a forecast. Out of sample since 2008, it explains about a fifth of weekly moves (euro area {{ share_eur }}%, United States {{ share_us }}%); the rest, in grey, is news the drivers do not capture.</p>
+    </div>
+  </section>
+  {% for z in zones %}
+  <section class="section">
+    <div class="section-head"><h2>{{ z.name }}</h2>
+      <p class="muted">{{ z.summary }}</p></div>
+    <div class="chart tall" data-chart="why_{{ z.code }}" role="img" aria-label="Weekly 2s10s change and its contributions by family, {{ z.name }}, last 26 weeks."></div>
+    <div class="legend-inline">{% for f, label in families %}<span style="--c: var(--{{ f }})">{{ label }}</span>{% endfor %}<span style="--c: var(--unexplained)">Unexplained</span><span style="--c: var(--ink)">Actual change (dot)</span></div>
+    <details class="data"><summary>Data table</summary><div class="table-scroll">{{ z.table | safe }}</div></details>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -2,7 +2,8 @@
 Writes the small files the website reads (site_data/), from the processed data.
 
     status.json            data contract result (copy of data/processed/data_status.json)
-    monitor.json           the curve monitor, per zone: slope, what the forwards price (and the
+    monitor.json           the curve monitor, per zone: slope, the yield curve (today, a month ago,
+                           priced for three months ahead), what the forwards price (and the
                            carry + roll-down of a steepener), calibrated 80% / 90% ranges for the
                            next month, risk, regime, last week's drivers, the model's direction
                            forecast (indicative); for the euro area, the read-across from the last
@@ -31,7 +32,7 @@ from sklearn.preprocessing import StandardScaler
 from src import attribution, features, ranges, risk, spillover
 from src.config import DATA_PROCESSED, PROJECT_ROOT
 from src.models import PURGE, make_models
-from src.variants import implied_slope_change
+from src.variants import MATURITIES, implied_slope_change, zero_rate
 
 SITE = PROJECT_ROOT / "site_data"
 SITE.mkdir(exist_ok=True)
@@ -96,6 +97,21 @@ def overnight_block(panel: pd.DataFrame) -> dict:
             "implied_eur_next_session_bp": round(float(forecast), 1)}
 
 
+def curve_block(panel: pd.DataFrame, zone: str) -> dict:
+    """Yield curve (% by maturity, years): today, one month ago, and the curve the forwards price
+    for three months ahead, F(T, 0.25) = [(T + 0.25) z(T + 0.25) - 0.25 z(0.25)] / T.
+    Euro area: ECB AAA spot (zero-coupon) curve; United States: constant-maturity yields."""
+    curve = pd.DataFrame({m: panel[c] for m, c in MATURITIES[zone].items()})
+    h = 0.25
+    mats = list(curve.columns)
+    fwd = {T: float(((T + h) * zero_rate(curve, T + h) - h * zero_rate(curve, h)).iloc[-1] / T) for T in mats}
+    return {"maturities": mats,
+            "today": [round(float(curve[m].iloc[-1]), 3) for m in mats],
+            "week_ago": [round(float(curve[m].iloc[-6]), 3) for m in mats],
+            "month_ago": [round(float(curve[m].iloc[-21]), 3) for m in mats],
+            "forward_3m": [round(fwd[m], 3) for m in mats]}
+
+
 def direction_block(zone: str) -> dict:
     table = cut(pd.read_csv(DATA_PROCESSED / f"features_{zone}.csv", index_col=0, parse_dates=True))
     last = table.index.max()
@@ -132,6 +148,7 @@ def main() -> None:
             "forwards": {"implied_change_1m_bp": round(f1, 1), "implied_change_3m_bp": round(f3, 1),
                          # P&L of a DV01-neutral steepener if the curve does not move = minus what is priced
                          "steepener_carry_roll_1m_bp": round(-f1, 1), "steepener_carry_roll_3m_bp": round(-f3, 1)},
+            "curve": curve_block(panel, zone),
             "risk": (rb := risk_block(zone)),
             "ranges_1m": range_block(zone, f1, rb["one_month_sd_bp"], panel.index.max()),
             "regime": regime(panel, zone),
