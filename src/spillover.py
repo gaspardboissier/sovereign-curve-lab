@@ -36,6 +36,13 @@ def daily_table(panel: pd.DataFrame) -> pd.DataFrame:
     return d.dropna()
 
 
+def fit(d: pd.DataFrame, cutoff: pd.Timestamp) -> np.ndarray:
+    """OLS coefficients (const + REGRESSORS) on days whose next-day target is known at `cutoff`."""
+    tr = d[d.index < cutoff]                 # target of day t is the move t -> t+1 <= cutoff
+    X = np.column_stack([np.ones(len(tr)), tr[REGRESSORS]])
+    return np.linalg.lstsq(X, tr["target"].values, rcond=None)[0]
+
+
 def main() -> None:
     panel = pd.read_csv(DATA_PROCESSED / "panel_daily.csv", index_col=0, parse_dates=True)
     d = daily_table(panel)

@@ -35,6 +35,13 @@ def inputs(zone: str) -> pd.DataFrame:
     return d
 
 
+def calibrate(d: pd.DataFrame, cutoff: pd.Timestamp, levels=LEVELS) -> dict:
+    """Quantiles of |normalised error| over out-of-sample weeks whose target is known at `cutoff`
+    (week + purge <= cutoff). Used by the website: today's range = centre +/- q x scale."""
+    past = d[d.index <= cutoff - PURGE]
+    return {level: float(np.quantile(past["norm_err"].abs(), level)) for level in levels}
+
+
 def evaluate(d: pd.DataFrame) -> list:
     rows = []
     for level in LEVELS:

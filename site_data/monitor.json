@@ -20,6 +20,13 @@
         "prob_move_over_15bp": 30,
         "base_rate_over_15bp": 20
       },
+      "ranges_1m": {
+        "centre_bp": -2.6,
+        "low_80_bp": -22.4,
+        "high_80_bp": 17.2,
+        "low_90_bp": -28.6,
+        "high_90_bp": 23.4
+      },
       "regime": {
         "monetary_cycle": "hiking",
         "policy_change_6m_bp": 250,
@@ -39,6 +46,14 @@
       "direction": {
         "model_forecast_1m_bp": -1.4,
         "typical_1m_move_bp": 14.1
+      },
+      "overnight": {
+        "us_session": "2022-12-30",
+        "us_slope_chg_bp": -2.0,
+        "us_10y_chg_bp": 5.0,
+        "beta_us_slope": 0.127,
+        "beta_us_10y": 0.017,
+        "implied_eur_next_session_bp": -0.3
       }
     },
     "US": {
@@ -58,6 +73,13 @@
         "vol_percentile": 83,
         "prob_move_over_15bp": 42,
         "base_rate_over_15bp": 27
+      },
+      "ranges_1m": {
+        "centre_bp": 0.8,
+        "low_80_bp": -23.0,
+        "high_80_bp": 24.7,
+        "low_90_bp": -31.6,
+        "high_90_bp": 33.3
       },
       "regime": {
         "monetary_cycle": "hiking",

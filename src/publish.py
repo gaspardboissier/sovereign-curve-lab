@@ -3,8 +3,10 @@ Writes the small files the website reads (site_data/), from the processed data.
 
     status.json            data contract result (copy of data/processed/data_status.json)
     monitor.json           the curve monitor, per zone: slope, what the forwards price (and the
-                           carry + roll-down of a steepener), risk, regime, last week's drivers,
-                           the model's direction forecast (indicative); plus EUR - US
+                           carry + roll-down of a steepener), calibrated 80% / 90% ranges for the
+                           next month, risk, regime, last week's drivers, the model's direction
+                           forecast (indicative); for the euro area, the read-across from the last
+                           U.S. session; plus EUR - US
     slopes_weekly.csv      2s10s history, both zones (chart)
     attribution_recent.csv last 26 weeks of move attribution, by family (the "Why" page)
     track_record.csv       out-of-sample record 2010-2022: actual move, ridge, forward-implied
@@ -26,7 +28,7 @@ from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src import attribution, features, risk
+from src import attribution, features, ranges, risk, spillover
 from src.config import DATA_PROCESSED, PROJECT_ROOT
 from src.models import PURGE, make_models
 from src.variants import implied_slope_change
@@ -68,6 +70,32 @@ def risk_block(zone: str) -> dict:
             "prob_move_over_15bp": round(100 * p_big), "base_rate_over_15bp": round(100 * train["target_big"].mean())}
 
 
+def range_block(zone: str, centre: float, one_month_sd: float, last: pd.Timestamp) -> dict:
+    """Calibrated 1-month ranges (src/ranges.py): forward-implied centre +/- q x HAR scale, with q
+    from out-of-sample errors of weeks whose outcome was known at `last` (2010-2022 backtest)."""
+    q = ranges.calibrate(ranges.inputs(zone), last)
+    out = {"centre_bp": round(centre, 1)}
+    for level, qq in q.items():
+        k = int(level * 100)
+        out[f"low_{k}_bp"], out[f"high_{k}_bp"] = round(centre - qq * one_month_sd, 1), round(centre + qq * one_month_sd, 1)
+    return out
+
+
+def overnight_block(panel: pd.DataFrame) -> dict:
+    """Read-across from the last U.S. session to the next euro session (src/spillover.py)."""
+    d = spillover.daily_table(panel)
+    last = panel.index.max()
+    beta = spillover.fit(d, last)
+    s = features.slopes(panel)
+    today = {"us_slope_chg": float(s["US"].diff().iloc[-1]), "us_10y_chg": float(panel["US_10Y"].diff().iloc[-1] * 100),
+             "eur_slope_chg": float(s["EUR"].diff().iloc[-1])}
+    forecast = beta[0] + sum(b * today[k] for b, k in zip(beta[1:], spillover.REGRESSORS))
+    return {"us_session": str(last.date()), "us_slope_chg_bp": round(today["us_slope_chg"], 1),
+            "us_10y_chg_bp": round(today["us_10y_chg"], 1),
+            "beta_us_slope": round(float(beta[1]), 3), "beta_us_10y": round(float(beta[2]), 3),
+            "implied_eur_next_session_bp": round(float(forecast), 1)}
+
+
 def direction_block(zone: str) -> dict:
     table = cut(pd.read_csv(DATA_PROCESSED / f"features_{zone}.csv", index_col=0, parse_dates=True))
     last = table.index.max()
@@ -104,7 +132,8 @@ def main() -> None:
             "forwards": {"implied_change_1m_bp": round(f1, 1), "implied_change_3m_bp": round(f3, 1),
                          # P&L of a DV01-neutral steepener if the curve does not move = minus what is priced
                          "steepener_carry_roll_1m_bp": round(-f1, 1), "steepener_carry_roll_3m_bp": round(-f3, 1)},
-            "risk": risk_block(zone),
+            "risk": (rb := risk_block(zone)),
+            "ranges_1m": range_block(zone, f1, rb["one_month_sd_bp"], panel.index.max()),
             "regime": regime(panel, zone),
             "last_week": {"week": str(att.index[-1].date()), "actual_bp": round(float(last["actual"]), 1),
                           **{f: round(float(last[f"family_{f}"]), 1) for f in attribution.FAMILY},
@@ -113,6 +142,7 @@ def main() -> None:
         }
         cols = ["actual", "fitted", "intercept"] + [f"family_{f}" for f in attribution.FAMILY]
         recent.append(att.tail(26)[cols].round(2).assign(zone=zone))
+    monitor["zones"]["EUR"]["overnight"] = overnight_block(panel)
     monitor["eur_minus_us"] = {"spread_bp": round(float(s["EUR"].iloc[-1] - s["US"].iloc[-1]), 1),
                                "implied_change_3m_bp": round(implied["EUR"][1] - implied["US"][1], 1)}
     (SITE / "monitor.json").write_text(json.dumps(monitor, indent=2))

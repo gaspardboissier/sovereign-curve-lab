@@ -120,3 +120,26 @@ def test_spillover_target_is_next_day(panel):
     nxt = eur.index[eur.index.get_loc(t) + 1]
     assert np.isclose(d.loc[t, "target"], eur.loc[nxt] - eur.loc[t])
     assert np.isclose(d.loc[t, "eur_slope_chg"], eur.loc[t] - eur.iloc[eur.index.get_loc(t) - 1])
+
+
+def test_range_calibration_uses_only_known_outcomes():
+    """Website ranges: errors of weeks whose outcome is not yet known at the cutoff are ignored."""
+    from src import ranges
+    from src.models import PURGE
+    days = pd.date_range("2010-01-01", periods=300, freq="W-FRI")
+    d = pd.DataFrame({"norm_err": np.where(days <= days[200] - PURGE, 1.0, 100.0)}, index=days)
+    q = ranges.calibrate(d, days[200])
+    assert all(abs(v - 1.0) < 1e-12 for v in q.values())
+
+
+def test_overnight_fit_ignores_future_days():
+    """Read-across coefficients: days whose next-day move is after the cutoff do not enter the fit."""
+    from src import spillover
+    rng = np.random.default_rng(5)
+    days = pd.bdate_range("2015-01-01", periods=600)
+    d = pd.DataFrame(rng.normal(size=(600, 3)), index=days, columns=spillover.REGRESSORS)
+    d["target"] = 0.5 * d["us_slope_chg"]
+    cutoff = days[400]
+    d.loc[d.index >= cutoff, "target"] = 1e6                     # poisoned future
+    beta = spillover.fit(d, cutoff)
+    assert abs(beta[1] - 0.5) < 1e-9

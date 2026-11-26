@@ -47,7 +47,7 @@ def fmt(x: float, unit: str = " bp") -> str:
 def zone_card(zone: str, z: dict) -> None:
     name = "Euro area — ECB AAA curve (par)" if zone == "EUR" else "United States — Treasuries"
     st.subheader(name)
-    r, f, g, lw, d = z["risk"], z["forwards"], z["regime"], z["last_week"], z["direction"]
+    r, f, g, lw, d, rg = z["risk"], z["forwards"], z["regime"], z["last_week"], z["direction"], z["ranges_1m"]
     c1, c2, c3 = st.columns(3)
     c1.metric("2s10s", f"{z['slope_bp']:+.0f} bp", fmt(z["change_1w_bp"]) + " on the week")
     c2.metric("Priced by the forwards, 3 months", fmt(f["implied_change_3m_bp"]),
@@ -59,6 +59,10 @@ def zone_card(zone: str, z: dict) -> None:
         f"**{fmt(f['implied_change_3m_bp'])}** over 3 months. A DV01-neutral **steepener** therefore earns "
         f"**{fmt(f['steepener_carry_roll_3m_bp'])}** of carry and roll-down over 3 months if the curve does not move "
         f"(a flattener the opposite).\n"
+        f"- **Range.** Over the next month the 2s10s change should fall between **{fmt(rg['low_80_bp'])}** and "
+        f"**{fmt(rg['high_80_bp'])}** with 80% probability (**{fmt(rg['low_90_bp'])}** to **{fmt(rg['high_90_bp'])}** at 90%): "
+        f"centred on the forwards, wider when volatility is high. Calibrated on 2011–2022, where these ranges held "
+        f"their coverage in volatile weeks as well as in calm ones.\n"
         f"- **Risk.** Expected volatility is higher than in {r['vol_percentile']}% of past months; probability of a move larger "
         f"than 15 bp within a month: **{r['prob_move_over_15bp']}%** (on average: {r['base_rate_over_15bp']}%).\n"
         f"- **Regime.** Central bank **{g['monetary_cycle']}** ({g['policy_change_6m_bp']:+d} bp in 6 months); "
@@ -71,6 +75,15 @@ def zone_card(zone: str, z: dict) -> None:
         f"±{d['typical_1m_move_bp']:.0f} bp). Out of sample it has no reliable skill, and in the U.S. the forwards "
         f"do better: treat it as indicative."
     )
+    if "overnight" in z:
+        o = z["overnight"]
+        st.markdown(
+            f"- **Read-across from New York.** The U.S. 2s10s moved {fmt(o['us_slope_chg_bp'])} on {o['us_session']} "
+            f"(10-year {fmt(o['us_10y_chg_bp'])}). The U.S. market closes about five hours after Europe, and part of its "
+            f"move shows up in the next euro session: about **{o['beta_us_slope']:.2f} bp** of euro 2s10s per bp of U.S. "
+            f"2s10s, i.e. **{fmt(o['implied_eur_next_session_bp'])}** for the next session. Small but significant out of "
+            f"sample (2010–2022); a rule of thumb to apply to the live U.S. close, not a trading signal."
+        )
 
 
 def page_today() -> None:
@@ -159,6 +172,18 @@ once, at the end.
 **Benchmarks and tests.** "No change" (the R² benchmark) and "always flattening" (the base rate
 for directions); Diebold-Mariano and Pesaran-Timmermann-type tests with Newey-West errors;
 a placebo that re-runs everything on time-shifted targets (50 draws).
+
+**What the curve already prices.** The forward curve implies a slope change over any horizon
+(expectations hypothesis); a DV01-neutral steepener earns minus that change in carry and roll-down if
+nothing moves. Out of sample, this forward-implied change beats "no change" in the U.S. (R² +6% at
+1 month, +16% at 3 months) and every estimated model; its predictability sits at the front end of the
+curve (2s5s). The monitor's ranges are centred on it and scaled by the HAR volatility forecast
+(split conformal prediction, calibrated on out-of-sample errors).
+
+**Models tried.** OLS, ridge, LASSO, random forests, XGBoost, logistic direction models,
+sign-restricted and reduced models, a neural network (multi-layer perceptron), at 1 and 3 months.
+None beats the forwards; the most flexible ones do worst. Risk (how much the slope will move) is
+predictable from its own past volatility (HAR model); macro-financial factors add nothing to it.
 
 **Pre-registration.** Every model variant, benchmark and success criterion of the second phase
 was written down before it was run, and every variant is reported, whether it works or not.
