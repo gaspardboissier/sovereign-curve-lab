@@ -1,5 +1,6 @@
 {
-  "checked_at": "2026-11-04T18:02:03",
+  "checked_at": "2026-11-26T15:04:25",
+  "staleness_reference_date": "2026-11-03",
   "status": "OK",
   "critical": [],
   "warnings": [],
