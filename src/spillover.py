@@ -36,6 +36,12 @@ def daily_table(panel: pd.DataFrame) -> pd.DataFrame:
     return d.dropna()
 
 
+def development_rows(d: pd.DataFrame, calendar: pd.DatetimeIndex) -> pd.DataFrame:
+    """Days whose target (the move from t to the next business day) ends in 2022 at the latest."""
+    last_2022 = calendar[calendar <= DEV_END][-1]
+    return d[d.index < last_2022]
+
+
 def fit(d: pd.DataFrame, cutoff: pd.Timestamp) -> np.ndarray:
     """OLS coefficients (const + REGRESSORS) on days whose next-day target is known at `cutoff`."""
     tr = d[d.index < cutoff]                 # target of day t is the move t -> t+1 <= cutoff
@@ -46,7 +52,7 @@ def fit(d: pd.DataFrame, cutoff: pd.Timestamp) -> np.ndarray:
 def main() -> None:
     panel = pd.read_csv(DATA_PROCESSED / "panel_daily.csv", index_col=0, parse_dates=True)
     d = daily_table(panel)
-    d = d[d.index < DEV_END]                                     # target day stays in 2022
+    d = development_rows(d, panel.index)
     preds = []
     for year in TEST_YEARS:
         start = pd.Timestamp(f"{year}-01-01")
@@ -64,7 +70,7 @@ def main() -> None:
     rows = [{"model": "full-sample coefficients 2005-2022 (in sample)", **{
         f"{k}": v for k, v in zip(["const"] + REGRESSORS,
                                   np.linalg.lstsq(np.column_stack([np.ones(len(full)), full[REGRESSORS]]),
-                                                  full["target"].values, rcond=None)[0])}}]
+                                                  full["target"].values, rcond=None)[0], strict=True)}}]
     single = ols_hac(full["target"].values, full["us_slope_chg"].values, 5)
     out = {"days out of sample": len(p), "R2oos vs no change (%)": r2_oos(p["actual"], p["forecast"]),
            "DM t": newey_west_t(p["actual"] ** 2 - (p["actual"] - p["forecast"]) ** 2, 5),

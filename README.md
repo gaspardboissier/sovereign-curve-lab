@@ -62,11 +62,12 @@ python -m src.variants            # remaining variants and forward-implied bench
 python -m src.explain             # explainability and regimes
 python -m src.strategy            # strategy backtest
 python -m src.expectations        # expectations hypothesis and curve segments
-python -m src.term_premium        # Kim-Wright decomposition (U.S.)
+python -m src.term_premium        # Kim-Wright decomposition (U.S.; downloads 4 FRED series if missing)
 python -m src.spillover           # U.S. -> euro area next-day spillover
 python -m src.ranges              # conformal forecast ranges
 python -m src.neural              # neural network (about 10 min)
 python -m pytest                  # automated tests
+python -m src.checks --as-of 2026-12-05   # re-check a frozen data snapshot (staleness vs its download date)
 ```
 
 ## Data sources

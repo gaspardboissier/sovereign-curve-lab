@@ -99,7 +99,7 @@ def main() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
     colors = {"always flatten": "#8A94A6", "always flatten, vol-managed": "#0F2147",
               "ridge sign": "#E0A526", "direction logistic": "#C8434F"}
-    for ax, (zone, c) in zip(axes, curves.items()):
+    for ax, (zone, c) in zip(axes, curves.items(), strict=True):
         for s, col in colors.items():
             ax.plot(c.index, c[s], color=col, lw=1.3, label=s)
         ax.axhline(0, color="#1C2B4A", lw=0.6)

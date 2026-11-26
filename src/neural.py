@@ -17,6 +17,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.base import clone
 from sklearn.model_selection import GridSearchCV
 from sklearn.neural_network import MLPRegressor
@@ -27,7 +28,8 @@ from src.config import DATA_PROCESSED
 from src.features import FAMILIES
 from src.models import CV, SEED, TABLES, TEST_YEARS, evaluate, load_dev, split
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=ConvergenceWarning)   # small-penalty fits
+warnings.filterwarnings("ignore", category=UserWarning)          # library notices (xgboost, joblib)
 GRID = {"model__hidden_layer_sizes": [(16,), (32, 16)], "model__alpha": [0.001, 0.1, 10.0]}
 SEEDS = 5
 

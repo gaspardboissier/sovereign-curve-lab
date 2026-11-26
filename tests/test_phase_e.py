@@ -143,3 +143,14 @@ def test_overnight_fit_ignores_future_days():
     d.loc[d.index >= cutoff, "target"] = 1e6                     # poisoned future
     beta = spillover.fit(d, cutoff)
     assert abs(beta[1] - 0.5) < 1e-9
+
+
+def test_spillover_development_rows_stop_before_hold_out():
+    """The last development day's target (next-day move) must not reach 2023 (fixed 26 Nov)."""
+    from src import spillover
+    cal = pd.bdate_range("2022-12-01", "2023-01-10")
+    d = pd.DataFrame({"target": 1.0}, index=cal[:-1])
+    dev = spillover.development_rows(d, cal)
+    next_day = cal[cal.get_indexer(dev.index) + 1]
+    assert next_day.max() <= pd.Timestamp("2022-12-31")
+    assert dev.index.max() == pd.Timestamp("2022-12-29")

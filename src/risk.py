@@ -211,7 +211,8 @@ def placebo_draws(zone: str, model: str, draws: range) -> pd.DataFrame:
                    else (evaluate_big, "score vs past-vol logistic (%)"))
 
     def one(d):
-        warnings.filterwarnings("ignore")
+        warnings.filterwarnings("ignore", category=ConvergenceWarning)   # workers start fresh
+        warnings.filterwarnings("ignore", category=UserWarning)
         fake = walk_forward(data, placebo_shift=shifts[d], only=(model,))[model]
         p = real.copy()
         p[model] = fake
@@ -248,7 +249,7 @@ def best_models(p: pd.DataFrame) -> tuple[str, str]:
 
 def plot(results: dict) -> None:
     fig, axes = plt.subplots(2, 1, figsize=(11, 6), sharex=True)
-    for ax, (zone, p) in zip(axes, results.items()):
+    for ax, (zone, p) in zip(axes, results.items(), strict=True):
         ax.plot(p.index, np.exp(p["vol_actual"]), color="#8A94A6", lw=0.9, label="realised next 20 days")
         ax.plot(p.index, np.exp(p["vol_har"]), color="#1FA2C9", lw=1.3, label="HAR forecast")
         best = max((c for c in p if c.startswith("vol_") and c not in ("vol_actual", "vol_har", "vol_random_walk")),

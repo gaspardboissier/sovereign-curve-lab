@@ -89,7 +89,7 @@ def overnight_block(panel: pd.DataFrame) -> dict:
     s = features.slopes(panel)
     today = {"us_slope_chg": float(s["US"].diff().iloc[-1]), "us_10y_chg": float(panel["US_10Y"].diff().iloc[-1] * 100),
              "eur_slope_chg": float(s["EUR"].diff().iloc[-1])}
-    forecast = beta[0] + sum(b * today[k] for b, k in zip(beta[1:], spillover.REGRESSORS))
+    forecast = beta[0] + sum(b * today[k] for b, k in zip(beta[1:], spillover.REGRESSORS, strict=True))
     return {"us_session": str(last.date()), "us_slope_chg_bp": round(today["us_slope_chg"], 1),
             "us_10y_chg_bp": round(today["us_10y_chg"], 1),
             "beta_us_slope": round(float(beta[1]), 3), "beta_us_10y": round(float(beta[2]), 3),

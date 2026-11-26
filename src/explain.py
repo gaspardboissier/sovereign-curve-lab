@@ -21,6 +21,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 
 from src.config import DATA_PROCESSED
@@ -28,7 +29,8 @@ from src.features import FAMILIES, slopes
 from src.models import SEED, TABLES, TEST_YEARS, load_dev, make_models, r2_oos, split
 from src.trees import GRID_LOGIT, tuned
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=ConvergenceWarning)   # small-penalty fits
+warnings.filterwarnings("ignore", category=UserWarning)          # library notices (xgboost, joblib)
 N_REPEATS = 20
 MIN_WEEKS = 26
 

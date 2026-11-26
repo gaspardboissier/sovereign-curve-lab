@@ -19,6 +19,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import Lasso, LinearRegression, Ridge
 from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
 from sklearn.pipeline import Pipeline, make_pipeline
@@ -29,7 +30,8 @@ from src.features import FAMILIES, slopes
 from src.models import (CV, DEV_END, GRIDS, PURGE, TABLES, TEST_YEARS, hac_slope_t, newey_west_t,
                         r2_oos, split)
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=ConvergenceWarning)   # small-penalty fits
+warnings.filterwarnings("ignore", category=UserWarning)          # library notices (xgboost, joblib)
 
 H3 = 60                                     # 3 months of business days
 PURGE_3M = pd.Timedelta(days=85)            # 60 business days = 84 calendar days in our panel

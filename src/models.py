@@ -223,7 +223,7 @@ def plot_cumulative(results: dict) -> None:
     """Cumulative SSE(naive) - SSE(model): rising line = model beats the naive benchmark."""
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), sharey=False)
     colors = {"lasso": "#0F2147", "ridge": "#1FA2C9", "ols": "#E0A526", "momentum": "#8A94A6"}
-    for ax, (zone, p) in zip(axes, results.items()):
+    for ax, (zone, p) in zip(axes, results.items(), strict=True):
         for m, c in colors.items():
             gain = (p["actual"] ** 2 - (p["actual"] - p[m]) ** 2).cumsum()
             ax.plot(gain.index, gain / 1000, color=c, lw=1.4, label=m)

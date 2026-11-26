@@ -27,7 +27,7 @@ import pandas as pd
 
 from src.config import DATA_PROCESSED
 from src.features import slopes
-from src.models import DEV_END, FIGURES, TABLES, TEST_YEARS, long_run_variance, newey_west_t, r2_oos
+from src.models import DEV_END, FIGURES, TABLES, TEST_YEARS, newey_west_t, r2_oos
 from src.variants import MATURITIES, zero_rate
 
 HORIZONS = {"1 week": (5, 1 / 52), "1 month": (20, 1 / 12), "3 months": (60, 3 / 12), "6 months": (126, 6 / 12)}
@@ -138,7 +138,7 @@ def plot(ins: pd.DataFrame) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(12, 4), sharey=True)
     order = list(HORIZONS)
     colors = {"2s10s (target)": "#0F2147", "2-year leg": "#1FA2C9", "10-year leg": "#C8434F"}
-    for ax, zone in zip(axes, ("EUR", "US")):
+    for ax, zone in zip(axes, ("EUR", "US"), strict=True):
         for s, col in colors.items():
             d = ins[(ins.zone == zone) & (ins.series == s)].set_index("horizon").loc[order]
             x = np.arange(len(order))

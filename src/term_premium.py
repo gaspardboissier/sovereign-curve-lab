@@ -14,8 +14,11 @@ Caveat: the Kim-Wright series are re-estimated by the Fed (latest vintage): desc
 Output: reports/tables/term_premium.csv
 
 How to run (project root):
-    .venv/bin/python -m src.term_premium
+    .venv/bin/python -m src.term_premium              # downloads the four series if missing
+    .venv/bin/python -m src.term_premium --download   # forces a fresh download
 """
+
+import sys
 
 import numpy as np
 import pandas as pd
@@ -27,9 +30,22 @@ from src.models import TABLES
 from src.variants import implied_slope_change
 
 
+KW_SERIES = ("THREEFY2", "THREEFY10", "THREEFYTP2", "THREEFYTP10")
+
+
+def download_kw(force: bool = False) -> None:
+    """Kim-Wright series from FRED (latest vintage) -> data/raw/KW_<id>.csv (date, value)."""
+    from src.sources import fetch_fred                       # needs the FRED key only when used
+    for sid in KW_SERIES:
+        path = DATA_RAW / f"KW_{sid}.csv"
+        if force or not path.exists():
+            fetch_fred(sid, "2004-01-01").to_csv(path, index=False)
+            print(f"  downloaded {sid}")
+
+
 def load_kw() -> pd.DataFrame:
     s = {sid: pd.read_csv(DATA_RAW / f"KW_{sid}.csv", parse_dates=["date"]).set_index("date")["value"]
-         for sid in ("THREEFY2", "THREEFY10", "THREEFYTP2", "THREEFYTP10")}
+         for sid in KW_SERIES}
     kw = pd.DataFrame(s).dropna() * 100                          # bp
     out = pd.DataFrame({"slope": kw["THREEFY10"] - kw["THREEFY2"],
                         "tp_slope": kw["THREEFYTP10"] - kw["THREEFYTP2"]})
@@ -77,6 +93,7 @@ def regression_with_tp(panel: pd.DataFrame, kw: pd.DataFrame) -> list:
 
 
 def main() -> None:
+    download_kw(force="--download" in sys.argv)
     panel = pd.read_csv(DATA_PROCESSED / "panel_daily.csv", index_col=0, parse_dates=True)
     kw = load_kw()
     cmt = slopes(panel)["US"]

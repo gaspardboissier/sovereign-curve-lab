@@ -177,8 +177,10 @@ def cross_checks() -> tuple[list, list]:
     return notes, issues
 
 
-def run_checks(verbose: bool = True) -> dict:
-    today = pd.Timestamp.today().normalize()
+def run_checks(verbose: bool = True, today: pd.Timestamp | None = None) -> dict:
+    """today: reference date for the staleness checks (default: the real date). Pass the download
+    date to re-check a frozen data snapshot later (python -m src.checks --as-of 2026-12-05)."""
+    today = pd.Timestamp.today().normalize() if today is None else pd.Timestamp(today)
     rows, issues = [], []
     for series in CATALOGUE:
         row, found = check_series(series, today)
@@ -195,6 +197,7 @@ def run_checks(verbose: bool = True) -> dict:
     rt = report.set_index("name").loc[model_series, "share_real_time"] if "share_real_time" in report else None
     status = {
         "checked_at": pd.Timestamp.now().isoformat(timespec="seconds"),
+        "staleness_reference_date": str(today.date()),
         "status": "FAIL" if critical else "OK",
         "critical": critical,
         "warnings": warnings,
@@ -225,7 +228,8 @@ def run_checks(verbose: bool = True) -> dict:
 
 
 def main() -> None:
-    status = run_checks()
+    as_of = sys.argv[sys.argv.index("--as-of") + 1] if "--as-of" in sys.argv else None
+    status = run_checks(today=as_of)
     if status["status"] != "OK":
         sys.exit(1)        # stops build_data and, later, the daily website update
 

@@ -16,10 +16,13 @@ How to run (project root):
     .venv/bin/python -m src.trees
 """
 
+import sys
 import warnings
 
 import numpy as np
 import pandas as pd
+from joblib import Parallel, delayed
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
@@ -32,7 +35,8 @@ from src.config import DATA_PROCESSED
 from src.features import FAMILIES
 from src.models import CV, SEED, TABLES, TEST_YEARS, evaluate, hac_slope_t, load_dev, newey_west_t, split
 
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=ConvergenceWarning)   # small-penalty fits
+warnings.filterwarnings("ignore", category=UserWarning)          # library notices (xgboost, joblib)
 
 GRID_RF = {"model__max_depth": [3, 6], "model__min_samples_leaf": [20, 50]}
 GRID_XGB = {"model__max_depth": [2, 3], "model__learning_rate": [0.03, 0.1]}
@@ -91,15 +95,13 @@ def evaluate_direction(p: pd.DataFrame) -> dict:
 def placebo_direction(zone: str, n: int = 50) -> pd.DataFrame:
     """Direction model re-run on circularly shifted training targets (>= 1 year), scored against the
     REAL training base rate. Run because the U.S. direction model beat the base rate (Brier, DM t > 1.96)."""
-    from joblib import Parallel, delayed
-    from src.models import SEED as S
     data = load_dev(zone)
     real = pd.read_csv(DATA_PROCESSED / f"trees_predictions_{zone}.csv", index_col=0, parse_dates=True)
-    shifts = [int(x) for x in np.random.default_rng(S).integers(52, 10_000, n)]
+    shifts = [int(x) for x in np.random.default_rng(SEED).integers(52, 10_000, n)]
 
     def one(shift):
-        import warnings as w
-        w.filterwarnings("ignore")
+        warnings.filterwarnings("ignore", category=ConvergenceWarning)   # workers start fresh
+        warnings.filterwarnings("ignore", category=UserWarning)
         p = real.copy()
         p["direction_prob_up"] = walk_forward(data, placebo_shift=shift, direction_only=True)["direction_prob_up"]
         return evaluate_direction(p)["Brier skill vs base rate (%)"]
@@ -128,7 +130,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    import sys
     if "--placebo-direction" in sys.argv:
         zone = sys.argv[sys.argv.index("--placebo-direction") + 1]
         d = placebo_direction(zone)

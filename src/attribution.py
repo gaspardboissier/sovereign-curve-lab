@@ -84,8 +84,8 @@ def rolling_attribution(weekly: pd.DataFrame) -> pd.DataFrame:
         z_now = ((now[DRIVERS] - mu) / sd).values
         contrib = beta[1:] * z_now
         row = {"actual": now["slope_change"], "intercept": beta[0], "fitted": beta[0] + contrib.sum()}
-        row.update({f"c_{d}": c for d, c in zip(DRIVERS, contrib)})
-        row.update({f"b_{d}": b for d, b in zip(DRIVERS, beta[1:])})
+        row.update({f"c_{d}": c for d, c in zip(DRIVERS, contrib, strict=True)})
+        row.update({f"b_{d}": b for d, b in zip(DRIVERS, beta[1:], strict=True)})
         out.append(pd.Series(row, name=weekly.index[i]))
     table = pd.DataFrame(out)
     for fam, ds in FAMILY.items():
@@ -121,7 +121,7 @@ def summary(results: dict) -> pd.DataFrame:
 def plot(results: dict) -> None:
     colors = {"policy": "#0F2147", "inflation": "#E0A526", "risk": "#C8434F", "global": "#1FA2C9"}
     fig, axes = plt.subplots(2, 1, figsize=(11, 6.5), sharex=True)
-    for ax, (zone, t) in zip(axes, results.items()):
+    for ax, (zone, t) in zip(axes, results.items(), strict=True):
         m = t.resample("QE").mean()                         # quarterly average contribution per week
         bottom_pos, bottom_neg = np.zeros(len(m)), np.zeros(len(m))
         for f, c in colors.items():
