@@ -1,0 +1,5 @@
+zone,horizon,model,weeks,R2_oos vs naive (%),DM t-stat,hit ratio (%),base rate (%),PT t-stat
+EUR,1 month,forward_implied,201,3.597,0.676,59.204,55.224,1.793
+EUR,3 months,forward_implied,193,14.009,0.86,66.321,52.332,1.974
+US,1 month,forward_implied,201,2.449,0.449,56.281,50.251,1.927
+US,3 months,forward_implied,193,10.556,0.64,68.586,62.827,2.955

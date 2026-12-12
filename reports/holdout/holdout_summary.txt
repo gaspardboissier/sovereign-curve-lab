@@ -1,0 +1,118 @@
+Hold-out evaluation, test years 2023-2026 (HOLD-OUT)
+Data: panel_daily.csv, last date 2026-12-10; run 2026-12-12 14:55
+
+=== 1 / 9. One-month 2s10s change vs 'no change' (ridge, MLP; benchmarks for context) ===
+zone     model  weeks  R2_oos vs naive (%)  DM t-stat  hit ratio (%)  base rate (%)  PT t-stat
+ EUR hist_mean    201                -1.47      -1.35          44.78          55.22        NaN
+ EUR  momentum    201              -107.91      -3.86          46.27          55.22      -0.95
+ EUR     ridge    201                -1.73      -1.16          48.26          55.22       1.60
+ EUR       mlp    201               -24.48      -1.43          55.22          55.22       1.28
+  US hist_mean    201                -1.67      -1.53          49.75          50.25        NaN
+  US  momentum    201              -123.16      -3.77          47.74          50.25      -0.42
+  US     ridge    201                -1.07      -0.94          50.25          50.25       0.07
+  US       mlp    201               -13.80      -0.75          52.76          50.25       0.67
+
+=== 2. Forward-implied 2s10s change vs 'no change' ===
+zone  horizon           model  weeks  R2_oos vs naive (%)  DM t-stat  hit ratio (%)  base rate (%)  PT t-stat
+ EUR  1 month forward_implied    201                 3.60       0.68          59.20          55.22       1.79
+ EUR 3 months forward_implied    193                14.01       0.86          66.32          52.33       1.97
+  US  1 month forward_implied    201                 2.45       0.45          56.28          50.25       1.93
+  US 3 months forward_implied    193                10.56       0.64          68.59          62.83       2.95
+
+=== 7 / 8. Raw and beta-scaled forwards by curve segment ===
+zone         series  horizon  weeks  raw forwards R2oos (%)  raw DM t  beta-scaled R2oos (%)  beta-scaled DM t  scaled vs raw DM t
+ EUR 2s10s (target)  1 month    201                    3.60      0.68                   1.40              1.04               -0.53
+ EUR 2s10s (target) 3 months    193                   14.01      0.80                  10.03              1.23               -0.41
+ EUR    2s5s (spot)  1 month    201                    4.36      0.62                   2.89              0.55               -0.67
+ EUR    2s5s (spot) 3 months    193                   15.66      0.70                  15.45              0.91               -0.04
+ EUR   5s10s (spot)  1 month    201                    1.79      0.68                  -1.54             -1.38               -0.98
+ EUR   5s10s (spot) 3 months    193                    7.15      0.92                   1.08              0.71               -0.92
+ EUR  10s30s (spot)  1 month    201                   -1.04     -0.90                  -5.25             -1.42               -0.92
+ EUR  10s30s (spot) 3 months    193                   -1.87     -0.51                 -18.26             -1.73               -1.28
+ EUR   2s10s (spot)  1 month    201                    3.51      0.69                   1.40              1.07               -0.54
+ EUR   2s10s (spot) 3 months    193                   13.74      0.82                   9.96              1.24               -0.42
+  US 2s10s (target)  1 month    201                    2.45      0.45                  -3.93             -0.30               -0.83
+  US 2s10s (target) 3 months    193                   10.56      0.73                 -17.13             -0.50               -1.31
+  US           2s5s  1 month    201                    3.18      0.53                  -9.70             -0.59               -1.20
+  US           2s5s 3 months    193                   14.91      0.76                 -35.36             -0.75               -1.63
+  US          5s10s  1 month    201                    1.41      0.43                   0.87              0.18               -0.32
+  US          5s10s 3 months    193                    5.43      0.84                   3.18              0.28               -0.35
+  US         10s30s  1 month    201                    0.18      0.10                  -0.71             -0.98               -0.36
+  US         10s30s 3 months    193                    0.53      0.15                  -1.61             -2.79               -0.61
+  US          2s10s  1 month    201                    2.45      0.45                  -3.93             -0.30               -0.83
+  US          2s10s 3 months    193                   10.56      0.73                 -17.13             -0.50               -1.31
+
+=== 3. Direction logistic vs base rate (finalist: U.S.) ===
+zone  finalist  weeks                model  hit ratio (%)  base rate (%)  PT t-stat  Brier skill vs base rate (%)  DM t vs base rate (Brier)  AUC
+ EUR     False    201 direction (logistic)          44.78          55.22        NaN                          1.35                       1.80 0.45
+  US      True    201 direction (logistic)          50.75          50.25       0.66                          1.58                       1.21 0.53
+
+=== 4. Risk forecasts ===
+zone  weeks  HAR vs random walk (%)  DM t (HAR vs RW)  HAR vs historical mean (%)  DM t (HAR vs hist. mean)  corr(HAR, realised)  past-vol logistic vs base rate, Brier (%)  DM t (Brier)  AUC past-vol logistic  share of big moves (%)
+ EUR    201                   30.69              3.57                       38.81                      2.79                 0.60                                      -2.22         -0.60                   0.54                   19.90
+  US    201                   25.18              1.98                       27.30                      1.82                 0.52                                       2.23          0.65                   0.65                   24.38
+
+=== 5. Attribution of weekly moves (out of sample, rolling 3 years) ===
+zone  weeks  explained share (%)  95% band low  95% band high  policy (% of contributions)  inflation (% of contributions)  risk (% of contributions)  global (% of contributions)
+ EUR    205                31.11          7.30          54.91                        18.11                           15.49                      20.69                        45.70
+  US    205                45.40         17.32          73.47                        14.19                           18.57                      24.36                        42.89
+
+=== 6. Strategies, DV01-neutral 2s10s, 0.5 bp cost ===
+zone               P&L                        strategy  weeks  P&L per year (bp)  volatility per year (bp)  Sharpe  max drawdown (bp)  turnover per year  winning weeks (%)  t-stat (NW)
+ EUR      slope change                  always flatten    201             -12.33                     42.19   -0.29            -148.96               0.00              50.25        -0.59
+ EUR      slope change                  always steepen    201              12.07                     42.24    0.29             -58.88               0.00              49.75         0.57
+ EUR      slope change                      ridge sign    201               0.33                     42.12    0.01            -111.46               3.12              50.75         0.02
+ EUR      slope change              direction logistic    201             -12.33                     42.19   -0.29            -148.96               0.00              50.25        -0.59
+ EUR      slope change     always flatten, vol-managed    201             -11.40                     38.96   -0.29            -145.61               3.57              49.75        -0.56
+ EUR      slope change     always steepen, vol-managed    201               7.68                     39.01    0.20             -78.49               3.57              47.76         0.38
+ EUR      slope change         ridge sign, vol-managed    201               2.95                     38.82    0.08            -104.25               6.64              50.25         0.15
+ EUR      slope change direction logistic, vol-managed    201             -11.40                     38.96   -0.29            -145.61               3.57              49.75        -0.56
+ EUR      slope change                    forward sign    201              25.57                     42.15    0.61             -67.11               8.32              52.74         1.24
+ EUR excess of forward                  always flatten    201               3.62                     42.03    0.09             -98.79               0.00              51.74         0.18
+ EUR excess of forward                  always steepen    201              -3.87                     42.08   -0.09             -72.88               0.00              48.26        -0.19
+ EUR excess of forward                      ridge sign    201              15.04                     41.88    0.36             -64.69               3.12              52.24         0.74
+ EUR excess of forward              direction logistic    201               3.62                     42.03    0.09             -98.79               0.00              51.74         0.18
+ EUR excess of forward     always flatten, vol-managed    201               0.86                     38.69    0.02            -101.31               3.57              51.74         0.04
+ EUR excess of forward     always steepen, vol-managed    201              -4.59                     38.73   -0.12             -68.80               3.57              47.26        -0.23
+ EUR excess of forward         ridge sign, vol-managed    201              14.02                     38.47    0.36             -63.32               6.64              52.24         0.73
+ EUR excess of forward direction logistic, vol-managed    201               0.86                     38.69    0.02            -101.31               3.57              51.74         0.04
+ EUR excess of forward                    forward sign    201               3.36                     42.11    0.08             -90.34               8.32              50.25         0.16
+  US      slope change                  always flatten    201             -24.97                     57.44   -0.43            -180.00               0.00              49.25        -0.96
+  US      slope change                  always steepen    201              24.71                     57.46    0.43             -68.00               0.00              48.26         0.95
+  US      slope change                      ridge sign    201              -7.37                     57.63   -0.13            -104.00              16.64              48.26        -0.26
+  US      slope change              direction logistic    201             -15.65                     57.49   -0.27            -144.00               5.20              50.75        -0.59
+  US      slope change     always flatten, vol-managed    201             -26.89                     49.00   -0.55            -176.00               3.01              46.77        -1.20
+  US      slope change     always steepen, vol-managed    201              23.73                     49.03    0.48             -60.01               3.01              46.77         1.06
+  US      slope change         ridge sign, vol-managed    201              -7.67                     49.32   -0.16            -119.71              17.47              45.77        -0.32
+  US      slope change direction logistic, vol-managed    201             -16.40                     49.05   -0.33            -135.45               7.45              48.76        -0.71
+  US      slope change                    forward sign    201              35.31                     57.35    0.62             -68.00               3.64              50.75         1.37
+  US excess of forward                  always flatten    201              -1.10                     57.39   -0.02            -100.92               0.00              52.74        -0.04
+  US excess of forward                  always steepen    201               0.84                     57.41    0.01             -81.82               0.00              47.26         0.03
+  US excess of forward                      ridge sign    201             -10.39                     57.47   -0.18            -105.11              16.64              49.75        -0.38
+  US excess of forward              direction logistic    201               1.82                     57.38    0.03             -95.87               5.20              54.73         0.07
+  US excess of forward     always flatten, vol-managed    201              -7.05                     48.80   -0.14            -104.00               3.01              52.74        -0.32
+  US excess of forward     always steepen, vol-managed    201               3.88                     48.83    0.08             -59.49               3.01              47.26         0.18
+  US excess of forward         ridge sign, vol-managed    201              -9.29                     49.00   -0.19            -115.06              17.47              49.75        -0.40
+  US excess of forward direction logistic, vol-managed    201              -2.27                     48.78   -0.05             -85.86               7.45              54.73        -0.10
+  US excess of forward                    forward sign    201               7.32                     57.40    0.13             -81.82               3.64              48.76         0.28
+
+=== 10. Next-day spillover U.S. -> euro area 2s10s ===
+ days  R2oos vs no change (%)  DM t  hit ratio (%)  base rate (%)
+ 1028                    2.28   1.2          53.83          51.84
+
+=== 11. Calibrated 1-month ranges (centre = forwards, scale = HAR) ===
+zone  level (%)          weeks   n  coverage adaptive (%)  coverage constant (%)  avg width adaptive (bp)  avg width constant (bp)
+ EUR         80      all weeks 201                  85.07                  78.61                    30.94                    29.30
+ EUR         80     calm weeks 112                  86.61                  86.61                    25.57                    29.49
+ EUR         80 volatile weeks  89                  83.15                  68.54                    37.69                    29.05
+ EUR         90      all weeks 201                  91.04                  89.05                    40.79                    38.34
+ EUR         90     calm weeks 112                  89.29                  91.96                    33.96                    38.44
+ EUR         90 volatile weeks  89                  93.26                  85.39                    49.39                    38.22
+  US         80      all weeks 201                  80.10                  82.09                    37.15                    33.81
+  US         80     calm weeks 127                  81.89                  90.55                    31.08                    33.95
+  US         80 volatile weeks  74                  77.03                  67.57                    47.57                    33.57
+  US         90      all weeks 201                  95.02                  90.05                    49.89                    49.12
+  US         90     calm weeks 127                  97.64                  99.21                    41.45                    49.43
+  US         90 volatile weeks  74                  90.54                  74.32                    64.39                    48.58
+
+Run time: 5.7 min

@@ -24,3 +24,7 @@ _site/
 
 # Personal revision notes (not part of the project deliverable)
 Claude outputs/
+
+# Frozen data snapshot (kept locally, checksums in SHA256SUMS.txt) and temporary trash
+data/snapshots/
+data/_trash_*/

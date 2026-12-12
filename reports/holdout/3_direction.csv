@@ -1,0 +1,3 @@
+zone,finalist,weeks,model,hit ratio (%),base rate (%),PT t-stat,Brier skill vs base rate (%),DM t vs base rate (Brier),AUC
+EUR,False,201,direction (logistic),44.776,55.224,,1.348,1.8,0.452
+US,True,201,direction (logistic),50.754,50.251,0.658,1.577,1.21,0.532

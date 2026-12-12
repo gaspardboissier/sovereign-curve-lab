@@ -1,5 +1,4 @@
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m src.build_site"""
+"""
 Step 1 of the pipeline: download every series of the catalogue.
 
 For each series, the candidate identifiers are tried in order until one works.
