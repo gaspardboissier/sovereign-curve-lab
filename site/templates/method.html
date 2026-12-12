@@ -17,7 +17,7 @@
       <li><strong>Walk-forward.</strong> Train on all earlier data, forecast the next calendar year, refit, move on: 2010 to 2022, about 675 weekly forecasts per zone.</li>
       <li><strong>Purge.</strong> One-month targets overlap, so training rows whose target window reaches into the test year are removed.</li>
       <li><strong>Tuning inside the past only.</strong> Penalties and tree depths are chosen by time-ordered cross-validation within the training data, with the scaling refitted in every fold.</li>
-      <li><strong>Hold-out.</strong> 2023 to 2026 is kept aside and used once, at the very end, on models chosen beforehand.</li>
+      <li><strong>Hold-out.</strong> 2023 to 2026 was kept aside and used once, on 12 December 2026, on eleven models and criteria fixed beforehand, with the data frozen and checksummed first. Risk forecasts and calibrated ranges were confirmed; direction models were not. The results are on the Research page.</li>
       <li><strong>Benchmarks.</strong> "No change" for the size of moves; the share of flattening weeks (57% out of sample) for directions; for risk, the HAR model built on past volatility.</li>
       <li><strong>Tests.</strong> Diebold-Mariano for forecast errors and Pesaran-Timmermann-type tests for directions, both with Newey-West errors for overlapping targets; a placebo that re-runs everything on time-shifted targets, 50 times, to see what "no information" produces.</li>
     </ul>

@@ -1,17 +1,17 @@
 {
-  "as_of": "2022-12-30",
-  "hold_out_mode": true,
+  "as_of": "2026-12-10",
+  "hold_out_mode": false,
   "zones": {
     "EUR": {
-      "slope_bp": -1.5,
-      "change_1w_bp": 1.0,
-      "change_1m_bp": 3.9,
-      "slope_percentile_since_2004": 0,
+      "slope_bp": 20.4,
+      "change_1w_bp": -3.6,
+      "change_1m_bp": -6.5,
+      "slope_percentile_since_2004": 14,
       "forwards": {
-        "implied_change_1m_bp": -2.6,
-        "implied_change_3m_bp": -7.7,
-        "steepener_carry_roll_1m_bp": 2.6,
-        "steepener_carry_roll_3m_bp": 7.7
+        "implied_change_1m_bp": -0.4,
+        "implied_change_3m_bp": -1.1,
+        "steepener_carry_roll_1m_bp": 0.4,
+        "steepener_carry_roll_3m_bp": 1.1
       },
       "curve": {
         "maturities": [
@@ -23,91 +23,91 @@
           30.0
         ],
         "today": [
-          1.71,
-          2.461,
-          2.565,
-          2.451,
-          2.555,
-          2.424
+          2.756,
+          2.949,
+          2.975,
+          2.966,
+          3.201,
+          3.569
         ],
         "week_ago": [
-          1.75,
-          2.37,
-          2.488,
-          2.415,
-          2.464,
-          2.213
+          2.709,
+          2.978,
+          3.044,
+          3.061,
+          3.309,
+          3.631
         ],
         "month_ago": [
-          1.444,
-          1.985,
-          1.958,
-          1.866,
-          1.905,
-          1.762
+          2.636,
+          2.958,
+          3.075,
+          3.131,
+          3.367,
+          3.619
         ],
         "forward_3m": [
-          2.21,
-          2.681,
-          2.662,
-          2.493,
-          2.575,
-          2.429
+          2.885,
+          3.006,
+          3.001,
+          2.989,
+          3.216,
+          3.58
         ]
       },
       "risk": {
-        "expected_daily_vol_bp": 3.22,
-        "one_month_sd_bp": 14.4,
-        "vol_percentile": 79,
-        "prob_move_over_15bp": 30,
+        "expected_daily_vol_bp": 2.13,
+        "one_month_sd_bp": 9.5,
+        "vol_percentile": 44,
+        "prob_move_over_15bp": 14,
         "base_rate_over_15bp": 20
       },
       "ranges_1m": {
-        "centre_bp": -2.6,
-        "low_80_bp": -22.4,
-        "high_80_bp": 17.2,
-        "low_90_bp": -28.6,
-        "high_90_bp": 23.4
+        "centre_bp": -0.4,
+        "low_80_bp": -13.4,
+        "high_80_bp": 12.7,
+        "low_90_bp": -17.5,
+        "high_90_bp": 16.8
       },
       "regime": {
         "monetary_cycle": "hiking",
-        "policy_change_6m_bp": 250,
-        "stress": false,
-        "vix": 21.7,
-        "curve": "inverted"
+        "policy_change_6m_bp": 25,
+        "stress": true,
+        "vix": 26.2,
+        "curve": "positive"
       },
       "last_week": {
-        "week": "2022-12-30",
-        "actual_bp": 1.0,
-        "policy": 1.5,
-        "inflation": -0.8,
-        "risk": -0.0,
-        "global": 1.1,
-        "unexplained_bp": -0.8
+        "week": "2026-12-04",
+        "actual_bp": -3.6,
+        "policy": 0.1,
+        "inflation": 0.1,
+        "risk": -1.9,
+        "global": -1.3,
+        "unexplained_bp": -0.5
       },
       "direction": {
-        "model_forecast_1m_bp": -1.4,
-        "typical_1m_move_bp": 14.1
+        "model_forecast_1m_bp": -0.3,
+        "typical_1m_move_bp": 13.8
       },
       "overnight": {
-        "us_session": "2022-12-30",
-        "us_slope_chg_bp": -2.0,
-        "us_10y_chg_bp": 5.0,
-        "beta_us_slope": 0.127,
-        "beta_us_10y": 0.017,
-        "implied_eur_next_session_bp": -0.3
+        "us_session": "2026-12-10",
+        "us_slope_chg_bp": 1.0,
+        "us_10y_chg_bp": 1.0,
+        "beta_us_slope": 0.133,
+        "beta_us_10y": 0.019,
+        "implied_eur_next_session_bp": 0.1
       }
     },
     "US": {
-      "slope_bp": -53.0,
-      "change_1w_bp": 3.0,
-      "change_1m_bp": 24.0,
-      "slope_percentile_since_2004": 1,
+      "slope_bp": 15.0,
+      "change_1w_bp": -3.0,
+      "change_1m_bp": -9.0,
+      "slope_percentile_since_2004": 19,
       "forwards": {
-        "implied_change_1m_bp": 0.8,
-        "implied_change_3m_bp": 2.8,
-        "steepener_carry_roll_1m_bp": -0.8,
-        "steepener_carry_roll_3m_bp": -2.8
+        "implied_change_1m_bp": -1.1,
+        "implied_change_3m_bp": -3.4,
+        "steepener_carry_roll_1m_bp": 1.1,
+        "steepener_carry_roll_3m_bp": 3.4
       },
       "curve": {
         "maturities": [
@@ -119,76 +119,76 @@
           30.0
         ],
         "today": [
-          4.42,
-          4.73,
-          4.41,
-          3.99,
-          3.88,
-          3.97
+          4.36,
+          4.7,
+          4.78,
+          4.78,
+          4.93,
+          5.3
         ],
         "week_ago": [
           4.34,
-          4.66,
-          4.31,
-          3.86,
-          3.75,
-          3.82
+          4.71,
+          4.86,
+          4.92,
+          5.08,
+          5.42
         ],
         "month_ago": [
-          4.34,
-          4.69,
-          4.28,
-          3.67,
-          3.51,
-          3.56
+          4.32,
+          4.65,
+          4.86,
+          4.95,
+          5.1,
+          5.43
         ],
         "forward_3m": [
-          4.627,
-          4.707,
-          4.369,
-          3.963,
-          3.868,
-          3.967
+          4.587,
+          4.81,
+          4.833,
+          4.809,
+          4.949,
+          5.312
         ]
       },
       "risk": {
-        "expected_daily_vol_bp": 4.66,
-        "one_month_sd_bp": 20.8,
-        "vol_percentile": 83,
-        "prob_move_over_15bp": 42,
+        "expected_daily_vol_bp": 3.16,
+        "one_month_sd_bp": 14.2,
+        "vol_percentile": 48,
+        "prob_move_over_15bp": 21,
         "base_rate_over_15bp": 27
       },
       "ranges_1m": {
-        "centre_bp": 0.8,
-        "low_80_bp": -23.0,
-        "high_80_bp": 24.7,
-        "low_90_bp": -31.6,
-        "high_90_bp": 33.3
+        "centre_bp": -1.1,
+        "low_80_bp": -17.4,
+        "high_80_bp": 15.2,
+        "low_90_bp": -23.3,
+        "high_90_bp": 21.0
       },
       "regime": {
         "monetary_cycle": "hiking",
-        "policy_change_6m_bp": 275,
-        "stress": false,
-        "vix": 21.7,
-        "curve": "inverted"
+        "policy_change_6m_bp": 26,
+        "stress": true,
+        "vix": 26.2,
+        "curve": "positive"
       },
       "last_week": {
-        "week": "2022-12-30",
-        "actual_bp": 3.0,
-        "policy": -0.5,
-        "inflation": 2.8,
-        "risk": -0.2,
-        "global": 1.2,
-        "unexplained_bp": -0.3
+        "week": "2026-12-04",
+        "actual_bp": -3.0,
+        "policy": 0.1,
+        "inflation": -1.6,
+        "risk": -0.3,
+        "global": -2.8,
+        "unexplained_bp": 1.6
       },
       "direction": {
-        "model_forecast_1m_bp": -1.5,
-        "typical_1m_move_bp": 16.4
+        "model_forecast_1m_bp": -1.6,
+        "typical_1m_move_bp": 16.1
       }
     }
   },
   "eur_minus_us": {
-    "spread_bp": 51.5,
-    "implied_change_3m_bp": -10.5
+    "spread_bp": 5.4,
+    "implied_change_3m_bp": 2.3
   }
 }

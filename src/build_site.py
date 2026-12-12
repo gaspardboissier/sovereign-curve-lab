@@ -29,6 +29,7 @@ from src.config import PROJECT_ROOT
 
 SITE_DATA = PROJECT_ROOT / "site_data"
 TABLES = PROJECT_ROOT / "reports" / "tables"
+HOLDOUT = PROJECT_ROOT / "reports" / "holdout"          # the single hold-out test (src/holdout.py)
 SOURCE = PROJECT_ROOT / "site"
 OUT = PROJECT_ROOT / "_site"
 
@@ -165,7 +166,16 @@ def track_chart(t: pd.DataFrame) -> dict:
              "line": {"color": INK, "width": 2.2}, "hovertemplate": "%{y:.1f}"},
             {"x": x, "y": gain("ridge"), "name": "26-factor ridge model", "mode": "lines",
              "line": {"color": INK3, "width": 2}, "hovertemplate": "%{y:.1f}"}]
-    return {"data": data, "layout": layout(yaxis={"title": {"text": "thousand bp²", "font": {"size": 12}}})}
+    hold = t[t["sample"] == "hold-out"].index if "sample" in t else []
+    shapes, notes = [], []
+    if len(hold):                                       # shade the single hold-out test
+        start = hold.min().strftime("%Y-%m-%d")
+        shapes = [{"type": "rect", "xref": "x", "yref": "paper", "x0": start, "x1": x[-1], "y0": 0, "y1": 1,
+                   "fillcolor": "rgba(0,163,131,0.08)", "line": {"width": 0}, "layer": "below"}]
+        notes = [{"xref": "x", "yref": "paper", "x": start, "y": 1, "xanchor": "left", "yanchor": "top",
+                  "text": " hold-out test", "showarrow": False, "font": {"size": 11, "color": "#00a383"}}]
+    return {"data": data, "layout": layout(yaxis={"title": {"text": "thousand bp²", "font": {"size": 12}}},
+                                           shapes=shapes, annotations=notes)}
 
 
 def hbar(rows: list, xtitle: str, clip: tuple | None = None, height_per_row: int = 30) -> dict:
@@ -369,6 +379,68 @@ def zone_context(code: str, z: dict) -> dict:
     return ctx
 
 
+def holdout_finding(charts: dict) -> dict | None:
+    """The single out-of-sample test on 2023-2026 (src/holdout.py): development vs hold-out scores."""
+    if not (HOLDOUT / "4_risk.csv").exists():
+        return None
+    rk_h = pd.read_csv(HOLDOUT / "4_risk.csv").set_index("zone")
+    fw_h = pd.read_csv(HOLDOUT / "2_forwards.csv")
+    mm_h = pd.read_csv(HOLDOUT / "1_9_ridge_mlp.csv")
+    rg_h = pd.read_csv(HOLDOUT / "11_ranges.csv")
+    rk = pd.read_csv(TABLES / "risk_comparison.csv")
+    va = pd.read_csv(TABLES / "variants_comparison.csv")
+    mc = pd.read_csv(TABLES / "model_comparison.csv")
+    dev_har = lambda z: float(rk[(rk.zone == z) & (rk.model == "har") & rk.target.str.startswith("R-vol")]["score vs random walk (%)"].iloc[0])
+    dev_fwd = lambda z: float(va[(va.zone == z) & (va.horizon == "1 month") & (va.model == "forward_implied")]["R2_oos vs naive (%)"].iloc[0])
+    dev_ridge = lambda z: float(mc[(mc.zone == z) & (mc.model == "ridge")]["R2_oos vs naive (%)"].iloc[0])
+    h_fwd = lambda z, h="1 month", col="R2_oos vs naive (%)": float(fw_h[(fw_h.zone == z) & (fw_h.horizon == h)][col].iloc[0])
+    h_ridge = lambda z, col="R2_oos vs naive (%)": float(mm_h[(mm_h.zone == z) & (mm_h.model == "ridge")][col].iloc[0])
+    cov = lambda z, regime, col="coverage adaptive (%)": float(
+        rg_h[(rg_h.zone == z) & (rg_h["level (%)"] == 80) & (rg_h.weeks == regime)][col].iloc[0])
+
+    labels = {"EUR": "Euro", "US": "U.S."}
+    cats = [f"{labels[z]}: {n}" for z in ("EUR", "US") for n in ("volatility (HAR)", "forwards, 1 month", "ridge, 1 month")]
+    dev = [v for z in ("EUR", "US") for v in (dev_har(z), dev_fwd(z), dev_ridge(z))]
+    held = [v for z in ("EUR", "US") for v in (float(rk_h.loc[z, "HAR vs random walk (%)"]), h_fwd(z), h_ridge(z))]
+    charts["holdout"] = grouped_bars(cats, {"Development 2010–2022": (dev, "#9aa4b2"),
+                                            "Hold-out 2023–2026": (held, "#00a383")}, "reduction in squared error, %")
+    tbl = pd.DataFrame([
+        {"Test": "Volatility: HAR vs last month", **{f"{ZONE_NAME[z]}": f"{signed(float(rk_h.loc[z, 'HAR vs random walk (%)']), '%')} (t {plain(float(rk_h.loc[z, 'DM t (HAR vs RW)']))})" for z in ("EUR", "US")}},
+        {"Test": "Forwards, 1 month", **{ZONE_NAME[z]: f"{signed(h_fwd(z), '%')} (t {plain(h_fwd(z, col='DM t-stat'))})" for z in ("EUR", "US")}},
+        {"Test": "Forwards, 3 months", **{ZONE_NAME[z]: f"{signed(h_fwd(z, '3 months'), '%')} (t {plain(h_fwd(z, '3 months', 'DM t-stat'))})" for z in ("EUR", "US")}},
+        {"Test": "Ridge, 1 month", **{ZONE_NAME[z]: f"{signed(h_ridge(z), '%')} (t {plain(h_ridge(z, 'DM t-stat'))})" for z in ("EUR", "US")}},
+        {"Test": "80% range, coverage in volatile weeks", **{ZONE_NAME[z]: f"{plain(cov(z, 'volatile weeks'), 0)}% (fixed width: {plain(cov(z, 'volatile weeks', 'coverage constant (%)'), 0)}%)" for z in ("EUR", "US")}},
+    ])
+    return {
+        "id": "holdout", "size": "", "two": True,
+        "claim": "The single test on 2023–2026 confirms it: risk is predictable, direction is not.",
+        "text": (f"<p>Four years kept aside since the start, opened once on 12 December 2026, on models and criteria fixed "
+                 f"beforehand. Next month's slope volatility is again forecast far better than by last month's: "
+                 f"{signed(float(rk_h.loc['EUR', 'HAR vs random walk (%)']), '%', 0)} in the euro area (t = "
+                 f"{plain(float(rk_h.loc['EUR', 'DM t (HAR vs RW)']))}) and {signed(float(rk_h.loc['US', 'HAR vs random walk (%)']), '%', 0)} "
+                 f"in the United States (t = {plain(float(rk_h.loc['US', 'DM t (HAR vs RW)']))}). Ranges scaled by it still held their "
+                 f"coverage in turbulent weeks ({plain(cov('EUR', 'volatile weeks'), 0)}% and {plain(cov('US', 'volatile weeks'), 0)}% for an 80% "
+                 "target), where fixed-width ranges broke.</p>"
+                 f"<p>The 26-factor ridge model again does worse than no change ({signed(h_ridge('EUR'), '%')} and {signed(h_ridge('US'), '%')}). "
+                 f"The forwards point the right way ({signed(h_fwd('EUR'), '%')} and {signed(h_fwd('US'), '%')} at one month, "
+                 f"{signed(h_fwd('EUR', '3 months'), '%', 0)} and {signed(h_fwd('US', '3 months'), '%', 0)} at three), but about fifty "
+                 "independent months are too few for these gains to be statistically significant.</p>"),
+        "alt": "Development and hold-out scores of the volatility forecast, the forwards and the ridge model.",
+        "caption": "Reduction in squared error against the benchmark (volatility: last month's; slope change: no change). "
+                   "Grey: out of sample 2010–2022; colour: hold-out 2023–2026.",
+        "table": html_table(tbl)}
+
+
+def hold_strategy_text() -> str:
+    path = HOLDOUT / "6_strategies.csv"
+    if not path.exists():
+        return ""
+    st = pd.read_csv(path)
+    sh = lambda z, s: float(st[(st.zone == z) & (st["P&L"] == "slope change") & (st.strategy == s)]["Sharpe"].iloc[0])
+    return (f"<p>The hold-out settles it: from 2023 to 2026 the curves re-steepened, and \"always flatten\" lost money "
+            f"(Sharpe {plain(sh('EUR', 'always flatten'), 2)} euro area, {plain(sh('US', 'always flatten'), 2)} United States).</p>")
+
+
 def research(charts: dict) -> tuple[list, list]:
     mc = pd.read_csv(TABLES / "model_comparison.csv")
     tr = pd.read_csv(TABLES / "trees_comparison.csv")
@@ -551,7 +623,8 @@ def research(charts: dict) -> tuple[list, list]:
                  "The direction model mostly says \"flatten\" and earns the same; the ridge model earns nothing.</p>"
                  f"<p>Measured against what the forwards already priced (carry and roll-down), \"always flatten\" falls to "
                  f"{plain(sh('EUR', 'excess of forward', 'always flatten'), 2)} and {plain(sh('US', 'excess of forward', 'always flatten'), 2)}. "
-                 "Sizing positions by expected volatility, which helps equity portfolios, does not help here.</p>"),
+                 "Sizing positions by expected volatility, which helps equity portfolios, does not help here.</p>"
+                 + hold_strategy_text()),
         "alt": "Sharpe ratios of simple steepener and flattener strategies, both zones.",
         "caption": "Weekly rebalancing, out-of-sample signals 2010–2022, 0.5 bp cost per unit traded. P&L in bp of slope per unit of DV01."})
 
@@ -613,11 +686,15 @@ def main() -> None:
     fwd_us = float(va[(va.zone == "US") & (va.horizon == "1 month") & (va.model == "forward_implied")]["R2_oos vs naive (%)"].iloc[0])
     har_eur = float(rk[(rk.zone == "EUR") & (rk.model == "har") & rk.target.str.startswith("R-vol")]["score vs random walk (%)"].iloc[0])
     mlp_eur = float(nn[nn.zone == "EUR"]["R2_oos vs naive (%)"].iloc[0])
+    hold_risk = HOLDOUT / "4_risk.csv"
+    hold_har_eur = (float(pd.read_csv(hold_risk).set_index("zone").loc["EUR", "HAR vs random walk (%)"])
+                    if hold_risk.exists() else None)
     teasers = [
         {"color": ZONE["EUR"], "title": "The forwards beat every model", "number": signed(fwd_us, "%"),
          "text": "U.S. one-month R² against no change. No machine-learning model on 26 macro factors comes close."},
         {"color": "#00a383", "title": "Risk is predictable", "number": signed(har_eur, "%", 0),
-         "text": "Better forecast of next month's euro slope volatility than last month's, from its own past alone."},
+         "text": "Better forecast of next month's euro slope volatility than last month's, from its own past alone. "
+                 + (f"Confirmed on the 2023–2026 hold-out: {signed(hold_har_eur, '%', 0)}." if hold_har_eur is not None else "")},
         {"color": ZONE["US"], "title": "Flexible models fail", "number": signed(mlp_eur, "%", 0),
          "text": "Neural network R² in the euro area: with little signal and lots of noise, it learns the noise."}]
     render("index.html", "Curve monitor", {"curves": curves_chart(m, dark=True)}, body_class="home",
@@ -698,9 +775,12 @@ def main() -> None:
     for z in ("EUR", "US"):
         t = track[track.zone == z].set_index("date")
         charts[f"track_{z}"] = track_chart(t)
-        r2 = lambda f: 100 * (1 - ((t["actual"] - t[f]) ** 2).sum() / (t["actual"] ** 2).sum())
-        zones.append({"code": z, "name": ZONE_NAME[z], "r2_fwd": signed(r2("forward_implied"), "%"),
-                      "r2_ridge": signed(r2("ridge"), "%")})
+        r2 = lambda f, d=t: 100 * (1 - ((d["actual"] - d[f]) ** 2).sum() / (d["actual"] ** 2).sum())
+        dev, hold = t[t["sample"] == "development"], t[t["sample"] == "hold-out"]
+        zones.append({"code": z, "name": ZONE_NAME[z], "r2_fwd": signed(r2("forward_implied", dev), "%"),
+                      "r2_ridge": signed(r2("ridge", dev), "%"),
+                      "r2_fwd_hold": signed(r2("forward_implied", hold), "%") if len(hold) else None,
+                      "r2_ridge_hold": signed(r2("ridge", hold), "%") if len(hold) else None})
     render("track.html", "Track record", charts, zones=zones)
 
     # research
@@ -716,6 +796,9 @@ def main() -> None:
                  "alt": race["alt"] + " Euro area.", "caption": "Euro area. " + race["caption"], "size": "tall",
                  "table": race["table"]}] + findings[1:]
     findings[0]["table"] = None
+    hold = holdout_finding(charts)
+    if hold:
+        findings.insert(0, hold)
     render("research.html", "Research", charts, findings=findings, desk_points=desk)
 
     # method, data

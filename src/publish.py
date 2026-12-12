@@ -10,7 +10,8 @@ Writes the small files the website reads (site_data/), from the processed data.
                            U.S. session; plus EUR - US
     slopes_weekly.csv      2s10s history, both zones (chart)
     attribution_recent.csv last 26 weeks of move attribution, by family (the "Why" page)
-    track_record.csv       out-of-sample record 2010-2022: actual move, ridge, forward-implied
+    track_record.csv       out-of-sample record: actual move, ridge, forward-implied; 2010-2022
+                           (development) then 2023-2026 (the single hold-out test, reports/holdout/)
 
 Hold-out discipline: until the single final test on 2023-2026 has been run, the website is built
 with data cut at the end of 2022 (AS_OF), so that nobody — the author included — looks at
@@ -36,7 +37,7 @@ from src.variants import MATURITIES, implied_slope_change, zero_rate
 
 SITE = PROJECT_ROOT / "site_data"
 SITE.mkdir(exist_ok=True)
-AS_OF = pd.Timestamp("2022-12-30")      # None after the hold-out test (live website)
+AS_OF = None      # live data since the single hold-out test of 12 Dec 2026 (was 2022-12-30 before it)
 DIRECTION_MODEL = "ridge"
 
 
@@ -166,10 +167,14 @@ def main() -> None:
     pd.concat(recent).to_csv(SITE / "attribution_recent.csv", index_label="week")
 
     track = []
+    holdout = PROJECT_ROOT / "reports" / "holdout"
     for zone in ("EUR", "US"):
-        p = pd.read_csv(DATA_PROCESSED / f"predictions_{zone}.csv", index_col=0, parse_dates=True)
-        v = pd.read_csv(DATA_PROCESSED / f"variants_predictions_{zone}.csv", index_col=0, parse_dates=True)
-        track.append(p[["actual", DIRECTION_MODEL]].join(v[["forward_implied"]]).assign(zone=zone))
+        for folder, sample in ((DATA_PROCESSED, "development"), (holdout, "hold-out")):
+            if not (folder / f"predictions_{zone}.csv").exists():
+                continue
+            p = pd.read_csv(folder / f"predictions_{zone}.csv", index_col=0, parse_dates=True)
+            v = pd.read_csv(folder / f"variants_predictions_{zone}.csv", index_col=0, parse_dates=True)
+            track.append(p[["actual", DIRECTION_MODEL]].join(v[["forward_implied"]]).assign(zone=zone, sample=sample))
     pd.concat(track).round(2).to_csv(SITE / "track_record.csv", index_label="date")
     old = SITE / "today.json"
     if old.exists():
