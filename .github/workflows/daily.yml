@@ -10,6 +10,8 @@ name: daily-update
 on:
   schedule:
     - cron: "17 7 * * 2-6"        # 07:17 UTC, Tuesday to Saturday (= data of Monday to Friday)
+    - cron: "47 21 * * 1-5"       # 21:47 UTC, Monday to Friday: second run, after FRED posts the day's
+                                   # Treasury yields, and a backup if GitHub drops the morning run
   workflow_dispatch:               # manual run from the Actions tab
 permissions:
   contents: write
