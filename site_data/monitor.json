@@ -1,12 +1,12 @@
 {
-  "as_of": "2026-12-18",
+  "as_of": "2026-12-21",
   "hold_out_mode": false,
   "zones": {
     "EUR": {
-      "slope_bp": 24.1,
+      "slope_bp": 25.0,
       "change_1w_bp": 2.1,
-      "change_1m_bp": -6.4,
-      "slope_percentile_since_2004": 17,
+      "change_1m_bp": -2.0,
+      "slope_percentile_since_2004": 18,
       "forwards": {
         "implied_change_1m_bp": -0.3,
         "implied_change_3m_bp": -0.8,
@@ -23,36 +23,36 @@
           30.0
         ],
         "today": [
-          2.775,
-          2.955,
-          2.969,
-          2.971,
-          3.235,
-          3.617
+          2.793,
+          2.958,
+          2.981,
+          2.997,
+          3.256,
+          3.643
         ],
         "week_ago": [
-          2.738,
-          2.922,
-          2.923,
-          2.909,
-          3.166,
-          3.57
+          2.747,
+          2.936,
+          2.938,
+          2.913,
+          3.156,
+          3.548
         ],
         "month_ago": [
-          2.682,
-          2.938,
-          3.03,
-          3.101,
-          3.361,
-          3.655
+          2.685,
+          2.942,
+          3.027,
+          3.076,
+          3.321,
+          3.615
         ],
         "forward_3m": [
-          2.895,
-          3.004,
-          2.994,
-          2.995,
-          3.252,
-          3.629
+          2.903,
+          3.006,
+          3.006,
+          3.02,
+          3.272,
+          3.655
         ]
       },
       "risk": {
@@ -73,7 +73,7 @@
         "monetary_cycle": "hiking",
         "policy_change_6m_bp": 25,
         "stress": false,
-        "vix": 17.4,
+        "vix": 17.0,
         "curve": "positive"
       },
       "last_week": {
@@ -90,24 +90,24 @@
         "typical_1m_move_bp": 13.7
       },
       "overnight": {
-        "us_session": "2026-12-18",
+        "us_session": "2026-12-21",
         "us_slope_chg_bp": -1.0,
-        "us_10y_chg_bp": -1.0,
+        "us_10y_chg_bp": 4.0,
         "beta_us_slope": 0.133,
         "beta_us_10y": 0.019,
-        "implied_eur_next_session_bp": -0.2
+        "implied_eur_next_session_bp": -0.1
       }
     },
     "US": {
-      "slope_bp": 17.0,
+      "slope_bp": 16.0,
       "change_1w_bp": 3.0,
-      "change_1m_bp": -12.0,
-      "slope_percentile_since_2004": 22,
+      "change_1m_bp": -13.0,
+      "slope_percentile_since_2004": 20,
       "forwards": {
-        "implied_change_1m_bp": -1.0,
-        "implied_change_3m_bp": -3.1,
-        "steepener_carry_roll_1m_bp": 1.0,
-        "steepener_carry_roll_3m_bp": 3.1
+        "implied_change_1m_bp": -1.1,
+        "implied_change_3m_bp": -3.2,
+        "steepener_carry_roll_1m_bp": 1.1,
+        "steepener_carry_roll_3m_bp": 3.2
       },
       "curve": {
         "maturities": [
@@ -119,36 +119,36 @@
           30.0
         ],
         "today": [
-          4.42,
-          4.74,
-          4.81,
-          4.82,
-          4.98,
-          5.37
+          4.45,
+          4.76,
+          4.86,
+          4.86,
+          5.02,
+          5.41
         ],
         "week_ago": [
-          4.37,
+          4.39,
           4.69,
-          4.74,
-          4.73,
-          4.88,
-          5.26
+          4.72,
+          4.7,
+          4.86,
+          5.24
         ],
         "month_ago": [
-          4.32,
-          4.51,
+          4.37,
+          4.57,
           4.63,
-          4.71,
+          4.74,
           4.92,
-          5.31
+          5.29
         ],
         "forward_3m": [
-          4.633,
-          4.842,
-          4.86,
-          4.848,
-          4.999,
-          5.383
+          4.657,
+          4.869,
+          4.911,
+          4.889,
+          5.039,
+          5.423
         ]
       },
       "risk": {
@@ -159,9 +159,9 @@
         "base_rate_over_15bp": 27
       },
       "ranges_1m": {
-        "centre_bp": -1.0,
+        "centre_bp": -1.1,
         "low_80_bp": -15.7,
-        "high_80_bp": 13.7,
+        "high_80_bp": 13.6,
         "low_90_bp": -21.0,
         "high_90_bp": 18.9
       },
@@ -169,7 +169,7 @@
         "monetary_cycle": "hiking",
         "policy_change_6m_bp": 51,
         "stress": false,
-        "vix": 17.4,
+        "vix": 17.0,
         "curve": "positive"
       },
       "last_week": {
@@ -188,7 +188,7 @@
     }
   },
   "eur_minus_us": {
-    "spread_bp": 7.1,
-    "implied_change_3m_bp": 2.3
+    "spread_bp": 9.0,
+    "implied_change_3m_bp": 2.4
   }
 }
