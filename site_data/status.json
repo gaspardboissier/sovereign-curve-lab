@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-12-25T14:54:40",
-  "staleness_reference_date": "2026-12-25",
+  "checked_at": "2026-12-26T01:51:55",
+  "staleness_reference_date": "2026-12-26",
   "status": "OK",
   "critical": [],
   "warnings": [],
@@ -29,7 +29,7 @@
     "US_5Y": "2026-12-22",
     "US_10Y": "2026-12-22",
     "US_30Y": "2026-12-22",
-    "EUR_DFR": "2026-12-25",
+    "EUR_DFR": "2026-12-26",
     "EUR_ESTR": "2026-12-23",
     "US_FFR": "2026-12-22",
     "US_BE10": "2026-12-24",
